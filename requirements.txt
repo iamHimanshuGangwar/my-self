@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+python-multipart
+yt-dlp
+anthropic
+google-genai
+requests
+opencv-python-headless<5
+numpy
+python-dotenv
+faster-whisper
+google-auth
+pymongo
+dnspython
+groq
+cloudinary

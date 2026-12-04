@@ -1,0 +1,2170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReelCraft AI — Short-form video studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b1020; --panel: #111a2b; --panel-2: #192438; --line: #27344a;
+    --text: #eef3fb; --muted: #a4b1c5; --accent: #78a9ff; --accent-ink: #09172d;
+    --good: #4ade80; --mid: #fbbf24; --low: #a9b0c0; --bad: #ff8a8a; --ring: #7cc4ff;
+    --radius: 14px; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 var(--f-body); }
+  :root { --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --f-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+    --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace; }
+  h1, h2, h3, .brand, .go, .dlg h2 { font-family: var(--f-display); }
+  [hidden] { display: none !important; }
+  /* A clear blue ring on whatever the keyboard is on, everywhere. */
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .skip { position: absolute; left: 12px; top: -60px; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 10px 14px; border-radius: 10px; z-index: 10; }
+  .skip:focus { top: 12px; }
+  a { color: #8cc8ff; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px 80px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -.01em; }
+  .brand-name { display: inline-flex; align-items: center; gap: 7px; }
+  .brand-ai { font: 700 10px/1 var(--f-mono); letter-spacing: .08em; color: var(--accent); border: 1px solid rgba(120,169,255,.4); border-radius: 5px; padding: 4px 5px; }
+  .brand i { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); display: grid; place-items: center; }
+  .brand i::after { content: ""; border-left: 9px solid var(--accent-ink); border-top: 6px solid transparent; border-bottom: 6px solid transparent; margin-left: 2px; }
+  .mode { font-size: 12.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; }
+  .mode b { color: var(--text); font-weight: 600; }
+  .mode .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--low); }
+  .mode.ai .dot { background: var(--good); }
+  .account-actions { display: flex; align-items: center; gap: 8px; }
+  .account-email { color: var(--muted); font-size: 13px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width:640px) { .account-email { display:none; } }
+
+  .hero { text-align: center; padding: 40px 0 26px; }
+  .hero-kicker { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--accent); font: 700 11px/1 var(--f-mono); letter-spacing: .12em; }
+  .hero-kicker::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px rgba(120,169,255,.7); }
+  h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; margin: 0 0 12px; letter-spacing: -.03em; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .hero p { color: var(--muted); margin: 0 auto; max-width: 560px; font-size: 16px; }
+
+  form { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; max-width: 820px; margin: 26px auto 0; }
+  .lbl, .opts label, .focus label { display: block; font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .row { display: flex; gap: 10px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  input[type=url], input[type=text], select, textarea {
+    width: 100%; min-height: 46px; background: var(--bg); color: var(--text); border: 1px solid #3a3f4d;
+    border-radius: 10px; padding: 10px 12px; font-size: 16px; transition: border-color .15s, box-shadow .15s; }
+  input[type=url] { flex: 1; min-width: 0; min-height: 54px; padding: 14px 16px; font-size: 17px; }
+  input[type=url]:hover, input[type=text]:hover, select:hover, textarea:hover { border-color: #5a6072; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px rgba(124,196,255,.35); }
+  input[aria-invalid="true"] { border-color: var(--bad); }
+  ::placeholder { color: #7d8496; }
+  button { cursor: pointer; border: 0; border-radius: 11px; }
+  .go { background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 0 28px; min-height: 54px; font-size: 17px; white-space: nowrap; transition: filter .15s, transform .1s; }
+  .go:hover:not(:disabled) { filter: brightness(1.08); }
+  .go:active:not(:disabled) { transform: translateY(1px); }
+  .go:disabled { opacity: .55; cursor: not-allowed; }
+
+  /* File picker: the native input stays underneath, so keyboard and screen readers work as normal. */
+  .or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 14px 0; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .drop { position: relative; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 10px 14px;
+    border: 1.5px dashed #3a3f4d; border-radius: 12px; background: var(--bg); transition: border-color .15s, background .15s; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: #121d30; }
+  .drop:focus-within { border-style: solid; border-color: var(--ring); box-shadow: 0 0 0 3px rgba(124,196,255,.35); }
+  .drop input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  .drop svg { flex: none; color: var(--accent); }
+  .drop .t { font-size: 15px; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
+  .drop .t span { display: block; color: var(--muted); font-size: 13px; }
+  .drop .clear { position: relative; z-index: 1; margin-left: auto; }
+
+  .sect { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .sect-h { margin: 0 0 12px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--bg); color: var(--text); font-size: 15px; cursor: pointer; }
+  .check:hover { border-color: #5a6072; }
+  .check:has(input:checked) { border-color: rgba(120,169,255,.55); }
+  .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .focus { display: grid; grid-template-columns: 1fr 120px 120px; gap: 14px; }
+  #gameplay-settings { grid-column: 1 / -1; }
+  #gameplay-file { width: 100%; margin-top: 8px; color: var(--muted); }
+  .hint { font-size: 13.5px; color: var(--muted); margin: 8px 0 0; }
+  @media (max-width: 560px) { .focus { grid-template-columns: 1fr 1fr; } .focus > :first-child { grid-column: 1 / -1; } }
+  .formerr { color: var(--bad); margin: 12px 2px 0; font-size: 15px; }
+  .formerr:empty { display: none; }
+
+  section.job { margin-top: 42px; }
+  .jobhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+  .jobhead h2 { font-size: 18px; margin: 0 0 3px; letter-spacing: -.01em; }
+  .jobhead .sub { color: var(--muted); font-size: 13px; }
+  .ghost { display: inline-flex; align-items: center; min-height: 40px; background: transparent; color: var(--text); border: 1px solid #3a3f4d;
+    padding: 0 14px; font-size: 14px; font-weight: 600; border-radius: 10px; text-decoration: none; white-space: nowrap; }
+  .ghost:hover { background: var(--panel-2); border-color: #5a6072; }
+  .ghost.danger:hover { color: var(--bad); border-color: var(--bad); }
+  .job-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bar { height: 10px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); border-radius: 99px; transition: width .5s ease; }
+  .status { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14.5px; margin-top: 8px; }
+  .status .pct { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .note { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; color: var(--muted); margin-bottom: 14px; }
+  .note.err { border-color: #7a3434; background: #241517; color: #ffc4c4; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; margin: 16px 0 0; padding: 0; list-style: none; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+  .vid { position: relative; aspect-ratio: 9/16; background: #000; }
+  .vid video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .score { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,.72); backdrop-filter: blur(6px);
+    border-radius: 9px; padding: 4px 9px; font-weight: 800; font-size: 15px; display: flex; align-items: baseline; gap: 4px; }
+  .score small { font-weight: 500; font-size: 10.5px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+  .len { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,.72); border-radius: 9px; padding: 4px 8px; font-size: 12.5px; }
+  .body { padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+  .body h3 { margin: 0; font-size: 16px; line-height: 1.3; }
+  .body p { margin: 0; color: var(--muted); font-size: 14px; }
+  .tags { color: #8cd6ff; font-size: 13.5px; overflow-wrap: anywhere; }
+  .actions { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; }
+  .actions a, .actions button { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; border-radius: 10px; font-size: 14.5px; font-weight: 600; }
+  .dl { background: var(--accent); color: var(--accent-ink); }
+  .dl:hover { filter: brightness(1.08); }
+  .cp { background: var(--panel-2); color: var(--text); border: 1px solid #3a3f4d; }
+  .cp:hover { border-color: #5a6072; }
+  .empty { text-align: center; color: var(--muted); margin: 48px auto 0; max-width: 420px; padding: 34px 20px; border: 1.5px dashed var(--line); border-radius: 16px; font-size: 15px; }
+  .empty strong { display: block; color: var(--text); font-size: 17px; margin-bottom: 4px; }
+  @media (max-width: 560px) { .row { flex-direction: column; } .go { padding: 13px; } }
+  .hdr-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 0; width: min(560px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  .dlg label.lbl { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .dlg input[type=datetime-local] { width: 100%; min-height: 46px; background: var(--bg); color: var(--text); border: 1px solid #3a3f4d; border-radius: 10px; padding: 9px 12px; }
+  .dlg textarea { min-height: 96px; resize: vertical; }
+  .dlg .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dlg fieldset { border: 0; margin: 0; padding: 0; }
+  .dlg legend { padding: 0; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .dlg .opt { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; cursor: pointer; }
+  .dlg .opt input { accent-color: var(--accent); width: 19px; height: 19px; margin: 0; }
+  .dlg .count { float: right; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .dlg .btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+  .dlg .btns button { min-height: 44px; padding: 0 20px; font-weight: 700; }
+  .dlg .err { color: var(--bad); font-size: 14.5px; }
+  .dlg .err:empty { display: none; }
+  @media (max-width: 560px) { .dlg .two { grid-template-columns: 1fr; } }
+  dialog.editor { width: min(1500px, calc(100vw - 24px)); max-width: none; max-height: 96vh; overflow: auto; padding: 18px; }
+  .studio-heading { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 14px; }
+  .studio-heading h2 { margin: 0 0 4px; }
+  .studio-heading p { margin: 0; color: var(--muted); font-size: 13px; }
+  .studio-steps { display: flex; gap: 8px; margin: 0 0 14px; padding: 0; overflow-x: auto; }
+  .studio-steps button { flex: 1; min-width: 105px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: #101724; font-size: 11px; font-weight: 800; letter-spacing: .06em; cursor: pointer; }
+  .studio-steps button b { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 5px; border-radius: 50%; color: #080d15; background: var(--muted); }
+  .studio-steps button[aria-current=step] { border-color: var(--accent); color: var(--text); }
+  .studio-steps button[aria-current=step] b { background: var(--accent); }
+  .studio-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(210px, .7fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+  .studio-panel { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #0c111b; }
+  .studio-panel-title { margin: 0 0 10px; font-size: 12px; letter-spacing: .09em; color: var(--muted); }
+  .source-stage { position: relative; width: 100%; overflow: hidden; border-radius: 8px; background: #05070b; }
+  #editor-source { display: block; width: 100%; height: auto; }
+  .crop-overlay { position: absolute; inset: 0; touch-action: none; }
+  .crop-box { position: absolute; display: block; min-width: 0; min-height: 0; padding: 0; border-radius: 0; background: rgba(0,0,0,.06); border: 2px solid; box-sizing: border-box; cursor: move; touch-action: none; }
+  .crop-box.facecam { border-color: #34df91; box-shadow: 0 0 0 1px rgba(52,223,145,.2); }
+  .crop-box.game { border-color: #ff9a45; box-shadow: 0 0 0 1px rgba(255,154,69,.2); }
+  .crop-box.is-focused { z-index: 2; background: rgba(255,255,255,.09); box-shadow: 0 0 0 2px rgba(255,255,255,.4), 0 0 18px currentColor; }
+  .crop-box.facecam { color: #34df91; }
+  .crop-box.game { color: #ff9a45; }
+  .crop-label { position: absolute; top: 4px; left: 4px; padding: 3px 6px; border-radius: 4px; color: #08110d; background: #34df91; font-size: 10px; line-height: 1; font-weight: 900; letter-spacing: .06em; pointer-events: none; }
+  .crop-box.game .crop-label { color: #1b1006; background: #ff9a45; }
+  .crop-handle { position: absolute; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 3px; background: currentColor; }
+  .crop-handle.nw { top: -6px; left: -6px; cursor: nwse-resize; }
+  .crop-handle.ne { top: -6px; right: -6px; cursor: nesw-resize; }
+  .crop-handle.sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+  .crop-handle.se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+  .crop-handle.n, .crop-handle.s { left: calc(50% - 6px); cursor: ns-resize; }
+  .crop-handle.n { top: -6px; } .crop-handle.s { bottom: -6px; }
+  .crop-handle.e, .crop-handle.w { top: calc(50% - 6px); cursor: ew-resize; }
+  .crop-handle.e { right: -6px; } .crop-handle.w { left: -6px; }
+  .studio-tools, .studio-player-controls, .studio-focus-row { display: flex; align-items: center; gap: 8px; }
+  .studio-tools { margin-top: 10px; }
+  .studio-tip { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
+  .studio-preview-wrap { display: flex; flex-direction: column; align-items: center; }
+  .editor-preview { display: block; width: min(100%, 300px); max-height: 62vh; height: auto; aspect-ratio: 9 / 16; background: #000; border: 1px solid var(--line); border-radius: 10px; }
+  .studio-player-controls { width: 100%; margin-top: 10px; }
+  .studio-player-controls input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+  .studio-clock { min-width: 76px; text-align: right; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .studio-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin: -2px 0 12px; }
+  .studio-tab { padding: 8px 10px; color: var(--muted); background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer; font-weight: 700; }
+  .studio-tab[aria-selected=true] { color: var(--text); border-color: var(--accent); }
+  .studio-tab-panel[hidden] { display: none; }
+  .studio-section-label { margin: 12px 0 7px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .layout-cards, .caption-styles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .layout-card, .caption-style-card { min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #111827; color: var(--text); cursor: pointer; text-align: left; }
+  .layout-card[aria-pressed=true], .caption-style-card[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .layout-icon { display: flex; width: 28px; height: 38px; margin-bottom: 6px; flex-direction: column; gap: 2px; overflow: hidden; border: 1px solid #8993a5; border-radius: 4px; }
+  .layout-icon i { flex: 1; background: #34df91; }
+  .layout-icon i + i { background: #ff9a45; }
+  .layout-card[data-layout-order=facecam-top] .layout-icon i:first-child { background: #34df91; }
+  .layout-card[data-layout-order=facecam-top] .layout-icon i:last-child { background: #ff9a45; }
+  .layout-card[data-layout-order=game-top] .layout-icon i:first-child { background: #ff9a45; }
+  .layout-card[data-layout-order=game-top] .layout-icon i:last-child { background: #34df91; }
+  .layout-icon.single-game i:first-child, .layout-icon.single-face i:first-child { flex: 1; background: #ff9a45; }
+  .layout-icon.single-face i:first-child { background: #34df91; }
+  .layout-card strong, .caption-style-card strong { display: block; font-size: 11px; line-height: 1.25; }
+  .studio-focus-row { margin-top: 10px; }
+  .studio-focus-row button[aria-pressed=true] { outline: 2px solid var(--accent); }
+  .overlay-packs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .overlay-packs button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+  .studio-caption-toggle { display: flex; align-items: center; gap: 8px; margin: 6px 0 12px; }
+  .studio-caption-toggle input { accent-color: var(--accent); }
+  .caption-style-card { min-height: 58px; }
+  .caption-style-card span { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; }
+  .studio-control { display: block; margin: 13px 0; font-size: 12px; }
+  .studio-control input[type=range] { display: block; width: 100%; margin-top: 6px; accent-color: var(--accent); }
+  .studio-control input[type=color] { display: block; width: 48px; height: 32px; margin-top: 6px; padding: 2px; }
+  .studio-timeline { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #0c111b; }
+  .timeline-heading, .timeline-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .timeline-heading > div { display: flex; gap: 12px; align-items: baseline; font-size: 12px; }
+  .timeline-heading strong { letter-spacing: .07em; }
+  .timeline-heading span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .timeline-track { position: relative; height: 90px; margin: 10px 0 8px; overflow: hidden; border: 1px solid #394355; border-radius: 8px; background: #202a39 center / 100% 100% no-repeat; }
+  .timeline-trim-range { position: absolute; top: 0; bottom: 0; left: 0; right: 0; border-left: 3px solid var(--accent); border-right: 3px solid var(--accent); background: rgba(99, 231, 183, .12); pointer-events: none; }
+  .timeline-trim { position: absolute; z-index: 3; left: 0; top: 0; width: 100%; height: 100%; margin: 0; appearance: none; background: transparent; pointer-events: none; }
+  .timeline-trim::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+  .timeline-trim::-moz-range-track { height: 100%; background: transparent; }
+  .timeline-trim::-webkit-slider-thumb { width: 16px; height: 90px; appearance: none; border: 2px solid #06110c; border-radius: 5px; background: var(--accent); pointer-events: auto; cursor: ew-resize; }
+  .timeline-trim::-moz-range-thumb { width: 12px; height: 86px; border: 2px solid #06110c; border-radius: 5px; background: var(--accent); pointer-events: auto; cursor: ew-resize; }
+  .timeline-trim.end { z-index: 4; }
+  .timeline-playhead { position: absolute; z-index: 2; top: 0; bottom: 0; left: 0; width: 2px; background: #fff; pointer-events: none; }
+  .timeline-playhead::before { content: ""; position: absolute; top: 0; left: -5px; border: 6px solid transparent; border-top-color: #fff; }
+  .timeline-markers { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .timeline-marker { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffc857; }
+  .timeline-tools { justify-content: flex-start; flex-wrap: wrap; }
+  .timeline-tools .studio-tip { flex: 1; }
+  .editor-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+  .editor-actions > div { display: flex; gap: 8px; }
+  @media (max-width: 1050px) { .studio-layout { grid-template-columns: minmax(0, 1fr) minmax(220px, .8fr); } .studio-preview-panel { grid-column: 1; grid-row: 2; } }
+  @media (max-width: 720px) { dialog.editor { max-height: 98vh; padding: 12px; } .studio-layout { grid-template-columns: 1fr; } .studio-preview-panel { grid-column: auto; grid-row: auto; } .editor-preview { width: min(55vw, 260px); max-height: 55vh; } }
+
+  /* ---------- Settings ---------- */
+  .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
+  .setting { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .setting.wide { grid-column: 1 / -1; }
+  .setting > legend, .setting > label { display: block; padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--text); }
+  @media (max-width: 620px) { .settings { grid-template-columns: 1fr; } }
+
+  /* Segmented buttons are real radio groups: arrow keys move between options. */
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--bg); border: 1px solid #3a3f4d; border-radius: 12px; }
+  .seg label { position: relative; display: block; }
+  .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .seg span { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 6px 8px; border-radius: 8px;
+    font: 600 14.5px/1.15 var(--f-mono); color: var(--muted); text-align: center; transition: background .15s, color .15s; }
+  .seg label:hover span { color: var(--text); background: var(--panel-2); }
+  .seg input:checked + span { background: var(--accent); color: var(--accent-ink); }
+  .seg input:focus-visible + span { outline: 3px solid var(--ring); outline-offset: 2px; }
+  .seg-icons span { flex-direction: column; gap: 3px; min-height: 64px; }
+  .seg-icons b { font-size: 15px; }
+  .seg-icons small { font: 500 12px/1.2 var(--f-body); opacity: .85; }
+  .ar { display: block; border: 2px solid currentColor; border-radius: 3px; }
+
+  /* Native selects kept for accessibility, just restyled with a clear chevron. */
+  select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 40px; font-weight: 500;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a9b0c0' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center; }
+  select option { background: var(--panel); color: var(--text); }
+
+  /* Switches: checkboxes with role="switch", the whole row is clickable. */
+  .switches { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 10px 16px; cursor: pointer; background: var(--bg); transition: background .15s; }
+  .switch + .switch { border-top: 1px solid var(--line); }
+  .switch:hover { background: #12141a; }
+  .switch b { display: block; font-weight: 600; font-size: 15px; }
+  .switch small { display: block; color: var(--muted); font-size: 13.5px; }
+  .switch input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; cursor: pointer;
+    border-radius: 999px; background: #3a3f4d; transition: background .2s; }
+  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #e6e8ee; transition: transform .2s; }
+  .switch input:checked { background: var(--accent); }
+  .switch input:checked::after { transform: translateX(20px); background: var(--accent-ink); }
+
+  /* ---------- Clip list: one clip per row, video on the left, details on the right ---------- */
+  .grid { grid-template-columns: 1fr; gap: 14px; }
+  .clip { display: flex; gap: 20px; align-items: flex-start; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; transition: border-color .15s; }
+  .clip:hover, .clip:focus-within { border-color: #3a3f4d; }
+  .clip .vid { flex: none; border-radius: 10px; overflow: hidden; background: #000; }
+  .clip .vid.tall { width: 180px; }
+  .clip .vid.square { width: 220px; }
+  .clip .vid.wide { width: 300px; }
+  .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .rank { font: 700 15px/1 var(--f-mono); color: var(--accent); margin-right: 2px; }
+  .pill { font: 500 12.5px/1 var(--f-mono); color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 9px; }
+  .scorebox { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+  .scorebox .meter { width: 70px; height: 6px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+  .scorebox .meter i { display: block; height: 100%; border-radius: 99px; }
+  .scorebox b { font: 700 15px/1 var(--f-mono); }
+  .scorebox small { font-size: 13px; color: var(--muted); text-transform: capitalize; }
+  .info h4 { font-family: var(--f-display); margin: 0; font-size: 19px; line-height: 1.3; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .why { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 68ch; }
+  .why span { color: var(--text); font-weight: 600; }
+  .info .tags { font-size: 14px; }
+  .info .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+  .info .actions a, .info .actions button { flex: 0 1 auto; gap: 8px; padding: 0 16px; min-height: 44px; border-radius: 10px; font-size: 14.5px; font-weight: 600; }
+  .info .post { width: auto; display: inline-flex; align-items: center; justify-content: center; }
+  .info .post:disabled { opacity: .5; cursor: not-allowed; }
+  @media (max-width: 640px) {
+    .clip { flex-direction: column; padding: 12px; gap: 14px; }
+    .clip .vid.tall, .clip .vid.square, .clip .vid.wide { width: 100%; max-width: 360px; align-self: center; }
+    .scorebox { margin-left: 0; }
+    .info .actions a, .info .actions button { flex: 1 1 100%; }
+  }
+
+  /* ---------- Clip-making progress: three named stages ---------- */
+  .prog { margin-top: 14px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stage-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .stage-n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 13px/1 var(--f-mono);
+    border: 2px solid #3a3f4d; color: var(--muted); }
+  .stage-t { font-size: 14.5px; font-weight: 600; color: var(--muted); line-height: 1.25; }
+  .stage.now .stage-n { border-color: var(--accent); color: var(--accent); }
+  .stage.now .stage-t { color: var(--text); }
+  .stage.done .stage-n { background: var(--good); border-color: var(--good); color: #0b1a10; }
+  .stage.done .stage-n svg { width: 14px; height: 14px; }
+  .stage.done .stage-t { color: var(--text); }
+  .stage-bar { height: 6px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+  .stage-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .5s ease; }
+  .stage.done .stage-bar i { background: var(--good); }
+  .now-box { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .now-txt { flex: 1; min-width: 0; }
+  .now-txt b { display: block; font-size: 15.5px; }
+  .now-txt .what { display: block; color: var(--muted); font-size: 14px; }
+  .now-box .pct { font: 700 22px/1 var(--f-mono); color: var(--accent); }
+  .ready { margin-top: 12px; font-size: 14px; color: var(--good); }
+  .spin { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid #3a3f4d; border-top-color: var(--accent); animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none !important; border-color: var(--accent); } }
+  @media (max-width: 560px) { .stages { grid-template-columns: 1fr; gap: 10px; } }
+
+  /* ---------- ⋯ menu ---------- */
+  .info .actions .more { flex: none; width: 44px; padding: 0; margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+    background: transparent; color: var(--muted); border: 1px solid #3a3f4d; }
+  .info .actions .more:hover, .info .actions .more[aria-expanded="true"] { color: var(--text); background: var(--panel-2); border-color: #5a6072; }
+  .menu { position: absolute; z-index: 50; min-width: 250px; padding: 6px; background: var(--panel-2); border: 1px solid #3a3f4d; border-radius: 12px;
+    box-shadow: 0 18px 40px -12px rgba(0,0,0,.7); animation: menuIn .12s ease-out; }
+  @keyframes menuIn { from { opacity: 0; transform: translateY(-4px); } }
+  .menu [role=menuitem] { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--text); font-size: 14.5px; text-align: left; cursor: pointer; }
+  .menu [role=menuitem] svg { flex: none; color: var(--muted); }
+  .menu [role=menuitem]:hover, .menu [role=menuitem]:focus-visible { background: #2a2e3a; outline: none; box-shadow: inset 0 0 0 2px var(--ring); }
+  .menu [role=menuitem]:hover { box-shadow: none; }
+  .menu [role=menuitem][aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+  .menu .danger, .menu .danger svg { color: var(--bad); }
+  .menu .danger:hover { background: #2c1719; }
+  .menu-sep { height: 1px; background: #3a3f4d; margin: 6px 4px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; max-width: calc(100vw - 32px);
+    background: var(--text); color: var(--bg); font-weight: 600; font-size: 15px; padding: 12px 18px; border-radius: 12px; box-shadow: 0 12px 30px -10px rgba(0,0,0,.6); }
+  @media (max-width: 640px) { .info .actions .more { flex: 0 0 44px; } .info .actions .dl { flex: 1 1 0; } }
+
+  .compact { display: none; }
+  .clip.folded { padding: 8px 10px 8px 14px; }
+  .clip.folded > .vid, .clip.folded > .info { display: none; }
+  .clip.folded > .compact { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; flex-wrap: wrap; }
+  .ctitle { flex: 1 1 200px; min-width: 0; font-weight: 600; font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cstat { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .iconbtn { flex: none; width: 44px; height: 44px; display: inline-grid; place-items: center; border-radius: 10px; background: transparent;
+    color: var(--muted); border: 1px solid #3a3f4d; cursor: pointer; }
+  .iconbtn:hover, .iconbtn[aria-haspopup][aria-expanded="true"] { color: var(--text); background: var(--panel-2); border-color: #5a6072; }
+  .collapse { display: none; margin-left: 4px; }
+  @media (max-width: 640px) { .cstat { order: 5; flex-basis: 100%; padding-left: 34px; white-space: normal; } }
+  @media (max-width: 560px) { .toast { bottom: auto; top: 16px; } }
+
+  /* Every clip can be folded manually. */
+  .collapse { display: inline-grid !important; }
+
+  /* Fill the card: video and details are the same height, buttons sit on the bottom edge. */
+  .clip { align-items: stretch; }
+  .clip .vid.tall { width: 156px; align-self: flex-start; }
+  .info { gap: 8px; }
+  .info .actions { margin-top: auto; padding-top: 8px; }
+  .hookline { margin: 0; font-size: 14.5px; color: var(--text); padding: 8px 12px; background: var(--bg); border-left: 3px solid var(--accent); border-radius: 6px; }
+  .hookline span { color: var(--muted); font-weight: 600; margin-right: 4px; }
+  .why { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  @media (max-width: 640px) { .clip .vid.tall { width: 100%; max-width: 300px; align-self: center; } }
+
+  /* ---------- Video sections ---------- */
+  .jobs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 48px 0 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .jobs-head h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+  .jobs-head span { color: var(--muted); font: 500 13.5px var(--f-mono); }
+  section.job { margin-top: 18px; background: #12141a; border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+  .jobhead { display: flex; align-items: center; gap: 14px; margin: 0; flex-wrap: wrap; }
+  .job-thumb { flex: none; width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: var(--panel-2); }
+  .job-thumb.ph { display: grid; place-items: center; color: var(--muted); }
+  .job-main { flex: 1 1 260px; min-width: 0; }
+  .jobhead h3 { font-family: var(--f-display); font-size: 17.5px; line-height: 1.3; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .badge { display: inline-block; vertical-align: 2px; margin-left: 6px; padding: 3px 8px; border-radius: 999px; font: 600 12px/1.2 var(--f-body); }
+  .badge.run { background: rgba(120,169,255,.14); color: var(--accent); }
+  .badge.bad { background: #3a1c1f; color: #ffc4c4; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: var(--panel-2); color: var(--muted); font-size: 12.5px; }
+  .chips .chip svg { flex: none; }
+  .stats { display: flex; gap: 4px; margin: 0; }
+  .stats div { min-width: 64px; padding: 6px 10px; border-radius: 10px; background: var(--panel); text-align: center; }
+  .stats dt { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .stats dd { margin: 0; font: 700 18px/1.2 var(--f-mono); }
+  .job-actions { display: flex; align-items: center; gap: 8px; }
+  .job-actions .ghost { gap: 6px; min-height: 44px; }
+  .iconbtn.danger:hover { color: var(--bad); border-color: var(--bad); background: #2c1719; }
+  .job-toggle svg { transition: transform .2s; }
+  .job.closed .job-toggle svg { transform: rotate(-90deg); }
+  .job.closed .job-body { display: none; }
+  .job-body > .grid { margin-top: 14px; }
+  .job-body > .prog, .job-body > .note { margin-top: 14px; }
+  .job-body > .note { margin-bottom: 0; }
+  @media (max-width: 720px) {
+    .stats { order: 3; flex: 1 1 100%; } .stats div { flex: 1; }
+    .job-actions { margin-left: auto; }
+  }
+
+  /* Phone fixes: let the clip list shrink to the panel, keep the thumbnail beside the title. */
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .clip { min-width: 0; }
+  @media (max-width: 720px) {
+    .job-main { flex: 1 1 calc(100% - 60px); }
+    .job-thumb { width: 44px; height: 44px; }
+  }
+  /* Caption style picker: each option is a small preview of the burned-in captions. */
+  .legend-note { font-weight: 400; color: var(--muted); font-size: 12.5px; text-transform: none; letter-spacing: 0; }
+  .capstyles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .capstyles label { display: block; cursor: pointer; }
+  .capstyles input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .capstyles .cs { display: flex; flex-direction: column; border: 2px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); min-height: 44px; }
+  .capstyles input:checked + .cs { border-color: var(--accent); }
+  .capstyles input:focus-visible + .cs { outline: 3px solid var(--ring); outline-offset: 2px; }
+  .capstyles .frame { position: relative; aspect-ratio: 9 / 10; display: flex; align-items: flex-end; justify-content: center; padding: 0 6px 22%; overflow: hidden;
+    background: radial-gradient(ellipse 45% 38% at 50% 34%, #6b7c93 0 60%, transparent 62%), linear-gradient(160deg, #3b4658, #1d232e); }
+  .capstyles .txt { font-size: 19px; font-weight: 700; line-height: 1.1; text-align: center; color: #fff; white-space: nowrap;
+    -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 0 2px 2px rgba(0,0,0,.6); }
+  .capstyles .txt span { display: inline-block; margin: 0 .12em; animation: cs-word 1.8s steps(1) infinite; }
+  .capstyles .txt span:nth-child(2) { animation-delay: .6s; }
+  .capstyles .txt span:nth-child(3) { animation-delay: 1.2s; }
+  @keyframes cs-word { 0% { color: var(--hl); transform: scale(1.08); } 33.4%, 100% { color: #fff; transform: none; } }
+  /* Build-up style: words appear one at a time, as they are spoken. */
+  .capstyles .txt.reveal span { animation-delay: 0s !important; }
+  .capstyles .txt.reveal span:nth-child(1) { animation-name: cs-rev1; }
+  .capstyles .txt.reveal span:nth-child(2) { animation-name: cs-rev2; }
+  .capstyles .txt.reveal span:nth-child(3) { animation-name: cs-rev3; }
+  @keyframes cs-rev1 { 0% { color: var(--hl); } 33.4%, 100% { color: #fff; } }
+  .capstyles .txt.reveal span { overflow: hidden; vertical-align: bottom; }
+  /* Hidden words take no space, so the line stays centred and grows like on the video. */
+  @keyframes cs-rev2 { 0% { max-width: 0; margin: 0; } 33.4% { max-width: 6em; color: var(--hl); } 66.7%, 100% { max-width: 6em; color: #fff; } }
+  @keyframes cs-rev3 { 0% { max-width: 0; margin: 0; } 66.7%, 100% { max-width: 6em; color: var(--hl); } }
+  @media (prefers-reduced-motion: reduce) {
+    .capstyles .txt span { animation: none; }
+    .capstyles .txt span:nth-child(3) { color: var(--hl); }
+  }
+  .capstyles .name { padding: 7px 8px; font-size: 13.5px; font-weight: 600; color: var(--text); }
+  .capstyles .name small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#jobs">Skip to your clips</a>
+<div class="wrap">
+  <header>
+    <div class="brand"><i aria-hidden="true"></i><span class="brand-name">ReelCraft <span class="brand-ai">AI</span></span></div>
+    <div class="hdr-right">
+      <div class="account-actions" id="account-actions">
+        <span class="account-email" id="account-email">All features free · No sign-in required</span>
+      </div>
+      <div class="mode" id="mode" role="status"><span class="dot" aria-hidden="true"></span>Checking…</div>
+    </div>
+  </header>
+
+  <main>
+  <div class="hero">
+    <div class="hero-kicker">AI-POWERED VIDEO WORKSPACE</div>
+    <h1>Turn long videos into<br><em>polished, ready-to-share clips.</em></h1>
+    <p>Create short-form videos with smart moment selection, clean framing and animated captions—all from one simple workspace.</p>
+  </div>
+
+  <form id="form" novalidate aria-label="Make clips">
+    <label class="lbl" for="url">YouTube link</label>
+    <div class="row">
+      <input type="url" id="url" placeholder="https://www.youtube.com/watch?v=…" required autocomplete="off" aria-describedby="formerr">
+      <button class="go" id="go" type="submit">Get clips</button>
+    </div>
+    <div class="or" aria-hidden="true">or</div>
+    <div class="drop" id="drop">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      <div class="t" id="droptext"><b>Upload a video file</b><span>Drop it here or click to browse · MP4, MOV, MKV, WebM</span></div>
+      <input type="file" id="file" accept=".mp4,.mov,.mkv,.webm,video/*" aria-labelledby="droptext">
+      <button type="button" class="ghost clear" id="clearfile" hidden>Remove file</button>
+    </div>
+
+    <div class="sect">
+    <h2 class="sect-h">Clip settings</h2>
+    <div class="settings">
+      <fieldset class="setting" data-feature="clip-count">
+        <legend>Number of clips</legend>
+        <div class="seg">
+          <label><input type="radio" name="count" value="1"><span>1</span></label>
+          <label><input type="radio" name="count" value="3"><span>3</span></label>
+          <label><input type="radio" name="count" value="5" checked><span>5</span></label>
+          <label><input type="radio" name="count" value="8"><span>8</span></label>
+          <label><input type="radio" name="count" value="10"><span>10</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="setting" data-feature="clip-length">
+        <legend>Clip length <span class="sr-only">in seconds</span></legend>
+        <div class="seg">
+          <label><input type="radio" name="len" value="15-30"><span>15–30s</span></label>
+          <label><input type="radio" name="len" value="30-60" checked><span>30–60s</span></label>
+          <label><input type="radio" name="len" value="45-60"><span>45–60s</span></label>
+          <label><input type="radio" name="len" value="60-90"><span>60–90s</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="setting wide" data-feature="aspect">
+        <legend>Aspect ratio</legend>
+        <div class="seg seg-icons">
+          <label><input type="radio" name="aspect" value="9:16" checked><span><i class="ar" style="width:11px;height:19px" aria-hidden="true"></i><b>9:16</b><small>Shorts, TikTok, Reels</small></span></label>
+          <label><input type="radio" name="aspect" value="1:1"><span><i class="ar" style="width:16px;height:16px" aria-hidden="true"></i><b>1:1</b><small>Square</small></span></label>
+          <label><input type="radio" name="aspect" value="16:9"><span><i class="ar" style="width:22px;height:12px" aria-hidden="true"></i><b>16:9</b><small>Landscape</small></span></label>
+        </div>
+      </fieldset>
+      <fieldset class="setting wide" data-feature="caption-style">
+        <legend>Caption style <span class="legend-note">preview shows how captions look on the video</span></legend>
+        <div class="capstyles" id="style"></div>
+      </fieldset>
+      <div class="setting" data-feature="framing">
+        <label for="layout">Framing</label>
+        <select id="layout">
+          <option value="auto" selected>Auto</option>
+          <option value="fill">Fill, follow the speaker</option>
+          <option value="fit">Fit, blurred background</option>
+          <option value="split">Split: facecam + gameplay</option>
+          <option value="gameplay">Split-Screen + Editor (9:16)</option>
+        </select>
+      </div>
+      <div id="gameplay-settings" hidden>
+        <label class="lbl" for="panel-order" style="margin-top:10px">Panel order</label>
+        <select id="panel-order">
+          <option value="gameplay-top" selected>Game on top · facecam on bottom</option>
+          <option value="facecam-top">Facecam on top · game on bottom</option>
+        </select>
+        <p class="hint">Split-Screen uses two distinct crop regions from your source video. Drag and resize the facecam and game crops in the editor.</p>
+      </div>
+    </div>
+    <div class="switches" data-feature="advanced-switches">
+      <label class="switch"><span><b>Hook text at the start</b><small>A short line on screen in the first seconds</small></span><input type="checkbox" role="switch" id="hook" checked></label>
+      <label class="switch"><span><b>Remove pauses and "uh"/"um"</b><small>Tighter pacing, same words</small></span><input type="checkbox" role="switch" id="trim" checked></label>
+    </div>
+    </div>
+
+    <div class="sect" data-feature="focus">
+    <h2 class="sect-h">Focus <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></h2>
+    <div class="focus">
+      <div><label for="prompt">What should the clips be about?</label>
+        <input type="text" id="prompt" maxlength="300" autocomplete="off" placeholder="e.g. the part about money"></div>
+      <div><label for="from">From</label><input type="text" id="from" placeholder="mm:ss" autocomplete="off" aria-describedby="rangehint"></div>
+      <div><label for="to">To</label><input type="text" id="to" placeholder="mm:ss" autocomplete="off" aria-describedby="rangehint"></div>
+    </div>
+    <p class="hint" id="rangehint">Only look for clips between these times, like 12:30 or 1:02:03. Leave empty to use the whole video.</p>
+    </div>
+    <p class="formerr" id="formerr" role="alert"></p>
+  </form>
+
+  <div id="jobs" tabindex="-1" aria-busy="false"></div>
+  <div id="announce" class="sr-only" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" hidden></div>
+  </main>
+</div>
+
+  <dialog id="editor" class="editor" aria-labelledby="editor-title">
+    <div class="studio-heading">
+      <div><h2 id="editor-title">Gaming Clip Studio</h2><p>Frame, trim, and export a non-destructive edit from your original source.</p></div>
+      <button class="ghost" type="button" id="editor-cancel" aria-label="Close editor">×</button>
+    </div>
+    <nav class="studio-steps" aria-label="Studio workflow">
+      <button type="button" data-studio-step="source" aria-current="step"><b>1</b> SOURCE</button>
+      <button type="button" data-studio-step="moments"><b>2</b> MOMENTS</button>
+      <button type="button" data-studio-step="adjust"><b>3</b> ADJUST</button>
+      <button type="button" data-studio-step="export"><b>4</b> EXPORT</button>
+    </nav>
+    <div class="studio-layout">
+      <section class="studio-panel" aria-label="Source player and crop regions">
+        <h3 class="studio-panel-title">SOURCE PLAYER · DRAG / RESIZE</h3>
+        <div id="editor-source-stage" class="source-stage">
+          <video id="editor-source" playsinline></video>
+          <div class="crop-overlay">
+            <button type="button" class="crop-box facecam" data-crop="facecam" aria-label="Facecam crop box" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown">
+              <span class="crop-label">FACECAM</span>
+              <span class="crop-handle nw" data-handle="nw"></span><span class="crop-handle ne" data-handle="ne"></span>
+              <span class="crop-handle sw" data-handle="sw"></span><span class="crop-handle se" data-handle="se"></span>
+              <span class="crop-handle n" data-handle="n"></span><span class="crop-handle e" data-handle="e"></span>
+              <span class="crop-handle s" data-handle="s"></span><span class="crop-handle w" data-handle="w"></span>
+            </button>
+            <button type="button" class="crop-box game" data-crop="game" aria-label="Game crop box">
+              <span class="crop-label">GAME</span>
+              <span class="crop-handle nw" data-handle="nw"></span><span class="crop-handle ne" data-handle="ne"></span>
+              <span class="crop-handle sw" data-handle="sw"></span><span class="crop-handle se" data-handle="se"></span>
+              <span class="crop-handle n" data-handle="n"></span><span class="crop-handle e" data-handle="e"></span>
+              <span class="crop-handle s" data-handle="s"></span><span class="crop-handle w" data-handle="w"></span>
+            </button>
+          </div>
+        </div>
+        <div class="studio-tools">
+          <button type="button" class="ghost" id="editor-undo">Undo</button>
+          <button type="button" class="ghost" id="editor-reset">Reset</button>
+          <button type="button" class="ghost" id="editor-auto-reframe">Auto reframe</button>
+          <span class="studio-clock" id="source-clock">00:00</span>
+        </div>
+        <label class="studio-caption-toggle"><input id="editor-lock-ratio" type="checkbox" checked> Lock crop ratio</label>
+        <p class="studio-tip">Drag to pan · drag any edge or corner to resize · scroll to zoom · arrow keys to nudge</p>
+        <div class="studio-section-label">Overlay pack / borders</div>
+        <div class="overlay-packs">
+          <button type="button" class="ghost" data-overlay-pack="none" aria-pressed="true">None</button>
+          <button type="button" class="ghost" data-overlay-pack="neon" aria-pressed="false">Neon</button>
+          <button type="button" class="ghost" data-overlay-pack="violet" aria-pressed="false">Violet</button>
+          <button type="button" class="ghost" data-overlay-pack="gold" aria-pressed="false">Gold</button>
+        </div>
+      </section>
+
+      <section class="studio-panel studio-preview-panel" aria-label="Live vertical preview">
+        <h3 class="studio-panel-title">LIVE 9:16 PREVIEW</h3>
+        <div class="studio-preview-wrap">
+          <canvas id="editor-canvas" class="editor-preview" width="1080" height="1920" aria-label="Live 9 by 16 clip preview"></canvas>
+          <div class="studio-player-controls">
+            <button type="button" class="ghost" id="editor-play">Play</button>
+            <button type="button" class="ghost" id="editor-mute" aria-label="Mute preview audio" aria-pressed="false">Mute</button>
+            <input id="editor-timeline" type="range" min="0" max="1" step=".01" value="0" aria-label="Preview timeline">
+            <span class="studio-clock" id="editor-clock">00:00 / 00:00</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="studio-panel" aria-label="Views and caption controls">
+        <div class="studio-tabs" role="tablist" aria-label="Studio controls">
+          <button type="button" class="studio-tab" role="tab" id="editor-tab-views" aria-selected="true" aria-controls="editor-views" data-editor-tab="views">Views &amp; Framing</button>
+          <button type="button" class="studio-tab" role="tab" id="editor-tab-captions" aria-selected="false" aria-controls="editor-captions" data-editor-tab="captions">Captions</button>
+        </div>
+        <div id="editor-views" class="studio-tab-panel" role="tabpanel" aria-labelledby="editor-tab-views">
+          <div class="studio-section-label">Short layout</div>
+          <div class="layout-cards">
+            <button type="button" class="layout-card" data-layout-mode="stacked" data-layout-order="facecam-top" aria-pressed="false">
+              <span class="layout-icon"><i></i><i></i></span><strong>Facecam + Game (Top)</strong>
+            </button>
+            <button type="button" class="layout-card" data-layout-mode="stacked" data-layout-order="game-top" aria-pressed="true">
+              <span class="layout-icon"><i></i><i></i></span><strong>Game + Facecam (Bottom)</strong>
+            </button>
+            <button type="button" class="layout-card" data-layout-mode="full-game" aria-pressed="false">
+              <span class="layout-icon single-game"><i></i></span><strong>Full-screen Game</strong>
+            </button>
+            <button type="button" class="layout-card" data-layout-mode="big-facecam" aria-pressed="false">
+              <span class="layout-icon"><i></i><i></i></span><strong>Big Facecam</strong>
+            </button>
+            <button type="button" class="layout-card" data-layout-mode="blurred-game" aria-pressed="false">
+              <span class="layout-icon single-game"><i></i></span><strong>Whole game, blurred back</strong>
+            </button>
+            <button type="button" class="layout-card" data-layout-mode="original" aria-pressed="false">
+              <span class="layout-icon single-game"><i></i></span><strong>Original format</strong>
+            </button>
+            <button type="button" class="layout-card" data-layout-mode="square-game" aria-pressed="false">
+              <span class="layout-icon single-game"><i></i></span><strong>Square game</strong>
+            </button>
+          </div>
+          <div class="studio-section-label">Gameplay slot framing</div>
+          <div class="studio-focus-row" id="game-fit-controls" role="group" aria-label="Gameplay slot framing">
+            <button type="button" class="ghost" data-game-fit-mode="fit" aria-pressed="true">Fit Full Screen</button>
+            <button type="button" class="ghost" data-game-fit-mode="fill" aria-pressed="false">Fill / Zoom Crop</button>
+          </div>
+          <div class="studio-section-label">Select crop box</div>
+          <div class="studio-focus-row">
+            <button type="button" class="ghost" data-focus-crop="facecam" aria-pressed="true">Facecam</button>
+            <button type="button" class="ghost" data-focus-crop="game" aria-pressed="false">Game</button>
+          </div>
+        </div>
+        <div id="editor-captions" class="studio-tab-panel" role="tabpanel" aria-labelledby="editor-tab-captions" hidden>
+          <label class="studio-caption-toggle"><input id="editor-show-captions" type="checkbox" checked> Show captions</label>
+          <div class="studio-section-label">Style</div>
+          <div class="caption-styles">
+            <button type="button" class="caption-style-card" data-caption-style="karaoke" aria-pressed="true"><strong>Karaoke</strong><span>Word-by-word highlight</span></button>
+            <button type="button" class="caption-style-card" data-caption-style="box" aria-pressed="false"><strong>Box</strong><span>Solid caption panel</span></button>
+            <button type="button" class="caption-style-card" data-caption-style="outline" aria-pressed="false"><strong>Outline</strong><span>High-contrast stroke</span></button>
+            <button type="button" class="caption-style-card" data-caption-style="glow" aria-pressed="false"><strong>Glow</strong><span>Soft highlight edge</span></button>
+            <button type="button" class="caption-style-card" data-caption-style="minimal" aria-pressed="false"><strong>Minimal</strong><span>Clean, low-profile text</span></button>
+            <button type="button" class="caption-style-card" data-caption-style="behind-you" aria-pressed="false"><strong>Behind You</strong><span>Caption block with depth</span></button>
+            <button type="button" class="caption-style-card" data-caption-style="giant-word" aria-pressed="false"><strong>Giant Word</strong><span>One oversized active word</span></button>
+            <button type="button" class="caption-style-card" data-caption-style="hollow" aria-pressed="false"><strong>Hollow</strong><span>Outlined active word</span></button>
+          </div>
+          <label class="studio-control" for="caption-y">Caption vertical position <input id="caption-y" type="range" min=".05" max=".95" step=".005" value=".5"></label>
+          <label class="studio-control" for="caption-size">Caption size <input id="caption-size" type="range" min="40" max="180" step="1" value="92"></label>
+          <label class="studio-control" for="caption-color">Highlight color <input id="caption-color" type="color" value="#fff600"></label>
+          <div class="studio-section-label">Seam progress bar</div>
+          <label class="studio-caption-toggle"><input id="editor-progress-enabled" type="checkbox" checked> Show seam progress bar</label>
+          <label class="studio-control" for="progress-bar-color">Progress bar color <input id="progress-bar-color" type="color" value="#00f5ff"></label>
+        </div>
+      </section>
+    </div>
+    <section class="studio-timeline" aria-label="Source video moments and trim range">
+      <div class="timeline-heading">
+        <div><strong>VIEWS IN THE SHORT</strong><span id="timeline-range-label">00:00 → 00:00</span></div>
+        <button type="button" class="ghost" id="editor-add-moment">+ Add clip from this range</button>
+      </div>
+      <div class="timeline-track" id="editor-filmstrip">
+        <div class="timeline-markers" id="timeline-markers"></div>
+        <i class="timeline-playhead" id="timeline-playhead"></i>
+        <div class="timeline-trim-range" id="timeline-trim-range"></div>
+        <input id="editor-trim-start" class="timeline-trim start" type="range" min="0" max="1" step=".05" value="0" aria-label="Clip start time">
+        <input id="editor-trim-end" class="timeline-trim end" type="range" min="0" max="1" step=".05" value="1" aria-label="Clip end time">
+      </div>
+      <div class="timeline-tools">
+        <button type="button" class="ghost" id="editor-switch-view">+ Switch view here</button>
+        <label class="studio-caption-toggle"><input id="editor-auto-views" type="checkbox"> Auto views</label>
+        <span class="studio-tip">Drag the trim handles to choose a moment. Select a point and switch the view to keyframe crop framing.</span>
+      </div>
+    </section>
+    <div class="editor-actions">
+      <div><button class="ghost" type="button" id="editor-undo-bottom">Undo</button></div>
+      <button class="go" type="button" id="editor-export">Export &amp; Download HD</button>
+    </div>
+  </dialog>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const radio = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+const jobsEl = $("#jobs");
+let jobs = [];
+let timer = null;
+let account = null;
+let appStatus = {};
+let editorSession = null;
+let editorFrame = null;
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || `Request failed (${res.status})`);
+  return data;
+}
+
+async function init() {
+  try {
+    const st = await api("/api/status");
+    appStatus = st;
+    const mode = $("#mode");
+    mode.classList.toggle("ai", !!st.ai);
+    mode.innerHTML = st.ai
+      ? `<span class="dot"></span>Moment picking: <b>AI</b> · ${esc(st.model)}`
+      : `<span class="dot"></span>Moment picking: <b>Basic</b> · no AI configured`;
+    if (st.missing && st.missing.length) {
+      $("#formerr").textContent = `Missing on this computer: ${st.missing.join(", ")}. Install ffmpeg and restart (see README).`;
+    }
+    renderCaptionStyles(st.styles, st.style_looks || {});
+  } catch (e) { $("#mode").textContent = "Server not reachable"; }
+  await loadAccount();
+  await refresh();
+}
+
+async function loadAccount() {
+  account = { plan: "free", plan_name: "All Features Free", quota: null, used: 0, role: "user" };
+  $("#account-email").textContent = "All features free · No sign-in required";
+  applyPlanAccess();
+  return account;
+}
+
+function applyPlanAccess() {
+  document.querySelectorAll("[data-feature]").forEach((el) => {
+    el.classList.remove("pro-locked");
+    el.querySelectorAll("input,select,textarea").forEach((control) => { control.disabled = false; });
+  });
+  document.querySelectorAll(".lock-upgrade").forEach((el) => el.remove());
+  document.querySelectorAll("input[name='len'], input[name='aspect']").forEach((input) => { input.disabled = false; });
+}
+
+// ---------- caption style previews ----------
+const CAPTION_FONTS = {  // files served from /fonts, the same ones ffmpeg burns in
+  "Bangers": "Bangers-Regular.ttf", "Anton": "Anton-Regular.ttf",
+  "Bebas Neue": "BebasNeue-Regular.ttf", "Poppins ExtraBold": "Poppins-ExtraBold.ttf",
+};
+function renderCaptionStyles(labels, looks) {
+  const faces = Object.entries(CAPTION_FONTS).map(([name, file]) =>
+    `@font-face { font-family: "cap ${name}"; src: url("/fonts/${file}") format("truetype"); font-display: swap; }`).join(" ");
+  let tag = $("#capfonts");
+  if (!tag) { tag = document.createElement("style"); tag.id = "capfonts"; document.head.appendChild(tag); }
+  tag.textContent = faces;
+  const saved = (() => { try { return localStorage.getItem("captionStyle"); } catch { return null; } })();
+  const keys = Object.keys(labels);
+  const pick = keys.includes(saved) ? saved : keys[0];
+  $("#style").innerHTML = keys.map((k) => {
+    const look = looks[k] || {};
+    const words = look.upper === false ? ["this", "is", "how"] : ["THIS", "IS", "HOW"];
+    // bundled fonts load as "cap <name>"; system fonts (Arial, Arial Black) are used directly
+    const font = look.font ? `"cap ${look.font}", "${look.font}", ` : "";
+    return `<label><input type="radio" name="style" value="${esc(k)}" ${k === pick ? "checked" : ""}>
+      <span class="cs"><span class="frame" aria-hidden="true"><span class="txt${look.reveal ? " reveal" : ""}" style="font-size:${Math.min(22, 5.6 / (look.width || 0.3)).toFixed(1)}px; font-family:${esc(font)}sans-serif; --hl:${esc(look.active || "#78a9ff")}">${words.map((w) => `<span>${w}</span>`).join("")}</span></span>
+      <span class="name">${esc(labels[k])}${look.font ? `<small>${esc(look.font)}</small>` : ""}</span></span></label>`;
+  }).join("");
+  $("#style").addEventListener("change", (e) => { try { localStorage.setItem("captionStyle", e.target.value); } catch {} });
+}
+
+// One polite live region for the whole page. Only state changes are announced, never every percent.
+function announce(msg) {
+  const el = $("#announce");
+  el.textContent = "";
+  setTimeout(() => (el.textContent = msg), 50);
+}
+
+const ICON_CHECK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
+// A user's manual compact/open choice persists while this page is active.
+const foldPref = new Map();
+function applyFold(jobId, i) {
+  const key = `${jobId}:${i}`;
+  const li = jobsEl.querySelector(`[data-clip="${key}"]`);
+  if (!li) return;
+  const folded = foldPref.get(key) || false;
+  if (li.classList.contains("folded") !== folded) {
+    li.classList.toggle("folded", folded);
+    if (folded) li.querySelector("video")?.pause();
+  }
+  const cs = li.querySelector("[data-cstat]");
+  const job = jobs.find((item) => item.id === jobId);
+  const clip = job?.clips[i];
+  if (cs && clip) cs.textContent = `${Math.round(clip.length)}s · score ${Math.round(+clip.score || 0)}`;
+}
+
+function toggleFold(key) {
+  const [jobId, i] = key.split(":");
+  const job = jobs.find((j) => j.id === jobId);
+  const li = jobsEl.querySelector(`[data-clip="${key}"]`);
+  if (!job || !li) return;
+  const nowFolded = !li.classList.contains("folded");
+  foldPref.set(key, nowFolded);
+  applyFold(jobId, +i);
+  // Keep focus on the matching button in the view that is now showing.
+  li.querySelector(nowFolded ? ".compact [data-expand]" : ".collapse").focus();
+}
+
+async function refresh() {
+  try { jobs = await api("/api/jobs"); } catch { return; }
+  render();
+  const active = jobs.some((j) => j.status === "queued" || j.status === "running");
+  clearTimeout(timer);
+  if (active) timer = setTimeout(refresh, 1500);
+  jobsEl.setAttribute("aria-busy", active ? "true" : "false");
+  $("#go").disabled = active;
+  $("#go").textContent = active ? "Working…" : "Get clips";
+}
+
+const scoreColor = (s) => (s >= 85 ? "var(--good)" : s >= 70 ? "var(--mid)" : "var(--low)");
+// Said in words too, so the score never relies on color alone.
+const scoreWord = (s) => (s >= 85 ? "strong" : s >= 70 ? "good" : "fair");
+
+function clipCard(c, jobId, i, jobDone) {
+  const tags = (c.hashtags || []).map((h) => "#" + h).join(" ");
+  const copyText = [c.title, c.description, tags].filter(Boolean).join("\n\n");
+  const score = Math.max(0, Math.min(100, Math.round(+c.score || 0)));
+  const aspect = c.aspect || "9:16";
+  const shape = aspect === "16:9" ? "wide" : aspect === "1:1" ? "square" : "tall";
+  const key = `${jobId}:${i}`;
+  return `<li class="clip" data-clip="${esc(key)}">
+    <div class="compact">
+      <span class="rank">#${i + 1}</span>
+      <span class="ctitle">${esc(c.title)}</span>
+      <span class="cstat" data-cstat="${esc(key)}"></span>
+      <button class="iconbtn" type="button" data-expand="${esc(key)}" aria-expanded="false" aria-label="Show clip ${i + 1}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="iconbtn" type="button" data-more="${esc(key)}" aria-haspopup="menu" aria-expanded="false" aria-label="More options for clip ${i + 1}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    </div>
+    <div class="vid ${shape}" style="aspect-ratio: ${esc(aspect.replace(":", "/"))}">
+      <video src="${esc(c.video)}" poster="${esc(c.thumb)}" controls preload="none" playsinline aria-label="Clip ${i + 1}: ${esc(c.title)}"></video>
+    </div>
+    <div class="info">
+      <div class="meta">
+        <span class="rank">#${i + 1}</span>
+        <span class="pill">${Math.round(c.length)}s</span>
+        <span class="pill">${esc(aspect)}</span>
+        <span class="scorebox" title="Score ${score} out of 100">
+          <span class="meter" aria-hidden="true"><i style="width:${score}%;background:${scoreColor(score)}"></i></span>
+          <b>${score}</b><small>${scoreWord(score)}</small>
+        </span>
+        <button class="iconbtn collapse" type="button" data-expand="${esc(key)}" aria-expanded="true" aria-label="Fold clip ${i + 1} into a single row">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+      </div>
+      <h4>${esc(c.title)}</h4>
+      <p class="sr-only">Score ${score} out of 100, ${scoreWord(score)}. ${Math.round(c.length)} seconds.</p>
+      ${c.hook ? `<p class="hookline"><span>Opens with:</span> “${esc(c.hook)}”</p>` : ""}
+      ${c.reason ? `<p class="why"><span>Why it works:</span> ${esc(c.reason)}</p>` : ""}
+      ${tags ? `<div class="tags">${esc(tags)}</div>` : ""}
+      <div class="actions">
+        ${c.edit_ready ? jobDone ? `${c.exported ? `<a class="dl" href="/api/jobs/${esc(jobId)}/clips/${i}/download">Download HD</a>` : ""}<button class="dl" type="button" data-editor="${esc(jobId)}:${i}">Edit &amp; Export HD</button>` : `<span class="pill">Editor opens after generation</span>` : `<a class="dl" href="/api/jobs/${esc(jobId)}/clips/${i}/download">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg>Download<span class="sr-only"> clip ${i + 1}</span></a>
+        `}
+        <button class="more" type="button" data-more="${esc(jobId)}:${i}" aria-haspopup="menu" aria-expanded="false" aria-label="More options for clip ${i + 1}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      </div>
+    </div>
+  </li>`;
+}
+
+const editorVideo = $("#editor-source");
+const editorCanvas = $("#editor-canvas");
+const editorCtx = editorCanvas.getContext("2d");
+const editorStage = $("#editor-source-stage");
+const cropNode = {
+  facecam: document.querySelector('[data-crop="facecam"]'),
+  game: document.querySelector('[data-crop="game"]'),
+};
+let cropPointer = null;
+let captionPointer = null;
+let captionHitBox = null;
+
+const cloneBoxes = (session) => ({
+  facecamCrop: { ...session.facecamCrop },
+  gameCrop: { ...session.gameCrop },
+});
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const cropKey = (name) => name === "facecam" ? "facecamCrop" : "gameCrop";
+
+function aspectForCrop(name, mode) {
+  if (mode === "stacked") return name === "facecam" ? 1080 / 720 : 1080 / 1200;
+  if (mode === "big-facecam") return name === "facecam" ? 1080 / 1200 : 1080 / 720;
+  if (mode === "square-game" && name === "game") return 1;
+  if (mode === "original") return editorVideo.videoWidth / editorVideo.videoHeight || 16 / 9;
+  return 9 / 16;
+}
+
+function boxRatio(name) {
+  if (name === "game" && editorSession.gameCrop) {
+    return editorSession.gameCrop.w / editorSession.gameCrop.h;
+  }
+  return aspectForCrop(name, editorSession.layoutMode) / (editorVideo.videoWidth / editorVideo.videoHeight);
+}
+
+function defaultStudioBoxes() {
+  const sourceAspect = editorVideo.videoWidth / editorVideo.videoHeight;
+  const gameCrop = { x: .05, y: 0, w: .9, h: 1 };
+  const faceRatio = (1080 / 720) / sourceAspect;
+  const faceW = faceRatio <= 1 ? Math.min(.34, faceRatio) : Math.min(1, .34 * faceRatio);
+  const faceH = faceW / faceRatio;
+  return {
+    facecamCrop: { x: 0, y: 1 - faceH, w: faceW, h: faceH },
+    gameCrop,
+  };
+}
+
+function fitBoxToCurrentAspect(box, name) {
+  const ratio = boxRatio(name);
+  const centerX = box.x + box.w / 2, centerY = box.y + box.h / 2;
+  let w = box.w, h = box.h;
+  if (w / h > ratio) w = h * ratio;
+  else h = w / ratio;
+  if (w > 1) { w = 1; h = w / ratio; }
+  if (h > 1) { h = 1; w = h * ratio; }
+  box.w = w;
+  box.h = h;
+  box.x = clamp(centerX - w / 2, 0, 1 - w);
+  box.y = clamp(centerY - h / 2, 0, 1 - h);
+}
+
+function snapshotStudio() {
+  return {
+    ...cloneBoxes(editorSession),
+    layoutMode: editorSession.layoutMode,
+    layoutOrder: editorSession.layoutOrder,
+    captionStyle: editorSession.captionStyle,
+    captionY: editorSession.captionY,
+    showCaptions: editorSession.showCaptions,
+    captionSize: editorSession.captionSize,
+    captionColor: editorSession.captionColor,
+    progressBarEnabled: editorSession.progressBarEnabled,
+    progressBarColor: editorSession.progressBarColor,
+    gameFitMode: editorSession.gameFitMode,
+    lockCropRatio: editorSession.lockCropRatio,
+    overlayPack: editorSession.overlayPack,
+    trimStart: editorSession.trimStart,
+    trimEnd: editorSession.trimEnd,
+    viewMarkers: editorSession.viewMarkers.map((marker) => ({
+      ...marker, facecamCrop: { ...marker.facecamCrop }, gameCrop: { ...marker.gameCrop },
+    })),
+    autoViews: editorSession.autoViews,
+  };
+}
+
+function pushStudioUndo() {
+  if (!editorSession) return;
+  editorSession.undo.push(snapshotStudio());
+  if (editorSession.undo.length > 40) editorSession.undo.shift();
+  $("#editor-undo").disabled = false;
+  $("#editor-undo-bottom").disabled = false;
+}
+
+function restoreStudio(state) {
+  Object.assign(editorSession, state);
+  updateStudioUI();
+}
+
+function updateStudioUI() {
+  if (!editorSession) return;
+  for (const name of ["facecam", "game"]) {
+    const box = editorSession[cropKey(name)];
+    const node = cropNode[name];
+    node.hidden = editorSession.layoutMode === "original" || editorSession.layoutMode === "blurred-game" ||
+      name === "facecam" && ["full-game", "square-game"].includes(editorSession.layoutMode);
+    if (!box) continue;
+    node.style.left = `${box.x * 100}%`;
+    node.style.top = `${box.y * 100}%`;
+    node.style.width = `${box.w * 100}%`;
+    node.style.height = `${box.h * 100}%`;
+    node.classList.toggle("is-focused", editorSession.focusedCrop === name);
+  }
+  document.querySelectorAll("[data-focus-crop]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.focusCrop === editorSession.focusedCrop));
+  });
+  document.querySelectorAll(".layout-card").forEach((button) => {
+    const selected = button.dataset.layoutMode === editorSession.layoutMode &&
+      (button.dataset.layoutMode !== "stacked" || button.dataset.layoutOrder === editorSession.layoutOrder);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  document.querySelectorAll(".caption-style-card").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.captionStyle === editorSession.captionStyle));
+  });
+  document.querySelectorAll("[data-overlay-pack]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.overlayPack === editorSession.overlayPack));
+  });
+  document.querySelectorAll("[data-game-fit-mode]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.gameFitMode === editorSession.gameFitMode));
+  });
+  $("#game-fit-controls").hidden = !["stacked", "big-facecam"].includes(editorSession.layoutMode);
+  $("#editor-show-captions").checked = editorSession.showCaptions;
+  $("#editor-lock-ratio").checked = editorSession.lockCropRatio;
+  $("#editor-auto-views").checked = editorSession.autoViews;
+  $("#caption-y").value = editorSession.captionY;
+  $("#caption-size").value = editorSession.captionSize;
+  $("#caption-color").value = editorSession.captionColor;
+  $("#editor-progress-enabled").checked = editorSession.progressBarEnabled;
+  $("#progress-bar-color").value = editorSession.progressBarColor;
+}
+
+function drawSourceCrop(box, destX, destY, destW, destH) {
+  if (!box || !editorVideo.videoWidth || editorVideo.readyState < 2) return;
+  editorCtx.drawImage(
+    editorVideo,
+    box.x * editorVideo.videoWidth, box.y * editorVideo.videoHeight,
+    box.w * editorVideo.videoWidth, box.h * editorVideo.videoHeight,
+    destX, destY, destW, destH,
+  );
+}
+
+function drawGamePanel(box, destX, destY, destW, destH) {
+  if (!box || !editorVideo.videoWidth || editorVideo.readyState < 2) return;
+  const sourceX = box.x * editorVideo.videoWidth;
+  const sourceY = box.y * editorVideo.videoHeight;
+  const sourceW = box.w * editorVideo.videoWidth;
+  const sourceH = box.h * editorVideo.videoHeight;
+  const scale = editorSession.gameFitMode === "fit"
+    ? destW / sourceW
+    : Math.max(destW / sourceW, destH / sourceH);
+  const imageW = sourceW * scale;
+  const imageH = sourceH * scale;
+
+  editorCtx.save();
+  editorCtx.beginPath();
+  editorCtx.rect(destX, destY, destW, destH);
+  editorCtx.clip();
+  if (editorSession.gameFitMode === "fit") {
+    const bgScale = Math.max(destW / sourceW, destH / sourceH);
+    const bgW = sourceW * bgScale;
+    const bgH = sourceH * bgScale;
+    editorCtx.save();
+    editorCtx.filter = "blur(20px) brightness(.65)";
+    editorCtx.drawImage(
+      editorVideo, sourceX, sourceY, sourceW, sourceH,
+      destX + (destW - bgW) / 2 - 20, destY + (destH - bgH) / 2 - 20,
+      bgW + 40, bgH + 40,
+    );
+    editorCtx.restore();
+  }
+  editorCtx.drawImage(
+    editorVideo, sourceX, sourceY, sourceW, sourceH,
+    destX + (destW - imageW) / 2, destY + (destH - imageH) / 2, imageW, imageH,
+  );
+  editorCtx.restore();
+}
+
+function drawPreviewCaption() {
+  captionHitBox = null;
+  if (!editorSession.showCaptions) return;
+  const now = editorVideo.currentTime;
+  const words = editorSession.sourceWords || [];
+  const activeIndex = words.findIndex((word) => word.start <= now && word.end >= now);
+  if (activeIndex < 0) return;
+  const phrase = editorSession.captionStyle === "giant-word"
+    ? [words[activeIndex]] : words.slice(activeIndex, activeIndex + 4);
+  const text = phrase.map((word) => word.text);
+  const x = editorCanvas.width / 2, y = editorSession.captionY * editorCanvas.height;
+  let size = editorSession.captionSize * (editorSession.captionStyle === "giant-word" ? 1.4 : 1);
+  editorCtx.font = `900 ${size}px Arial, sans-serif`;
+  editorCtx.textAlign = "left";
+  editorCtx.textBaseline = "middle";
+  const space = editorCtx.measureText(" ").width;
+  let widths = text.map((word) => editorCtx.measureText(word).width);
+  let totalWidth = widths.reduce((sum, wordWidth) => sum + wordWidth, 0) + space * (text.length - 1);
+  if (totalWidth > editorCanvas.width - 80) {
+    size *= (editorCanvas.width - 80) / totalWidth;
+    editorCtx.font = `900 ${size}px Arial, sans-serif`;
+    widths = text.map((word) => editorCtx.measureText(word).width);
+    totalWidth = widths.reduce((sum, wordWidth) => sum + wordWidth, 0) + space * (text.length - 1);
+  }
+  const width = totalWidth + 52;
+  const height = size * 1.5;
+  let wordX = x - totalWidth / 2;
+  captionHitBox = { x: wordX - 26, y: y - height / 2, w: width, h: height };
+  if (["box", "behind-you"].includes(editorSession.captionStyle)) {
+    editorCtx.fillStyle = "rgba(0,0,0,.78)";
+    editorCtx.fillRect(captionHitBox.x, captionHitBox.y, width, height);
+  }
+  editorCtx.shadowColor = editorSession.captionStyle === "glow" ? editorSession.captionColor : "transparent";
+  editorCtx.shadowBlur = editorSession.captionStyle === "glow" ? 22 : 0;
+  editorCtx.lineWidth = editorSession.captionStyle === "outline" ? 11 : editorSession.captionStyle === "minimal" ? 2 : 7;
+  editorCtx.strokeStyle = editorSession.captionStyle === "hollow" ? editorSession.captionColor : "#05070b";
+  phrase.forEach((word, index) => {
+    editorCtx.fillStyle = editorSession.captionStyle === "karaoke" && index === 0
+      ? editorSession.captionColor : "#fff";
+    editorCtx.strokeText(word.text, wordX, y);
+    if (editorSession.captionStyle !== "hollow") editorCtx.fillText(word.text, wordX, y);
+    wordX += widths[index] + space;
+  });
+  editorCtx.shadowBlur = 0;
+}
+
+function drawSeamProgressBar() {
+  if (!editorSession.progressBarEnabled ||
+      !["stacked", "big-facecam"].includes(editorSession.layoutMode)) return;
+  const duration = editorSession.trimEnd - editorSession.trimStart;
+  if (duration <= 0) return;
+  const faceHeight = editorSession.layoutMode === "big-facecam" ? 1200 : 720;
+  const seamY = editorSession.layoutOrder === "facecam-top"
+    ? faceHeight : editorCanvas.height - faceHeight;
+  const barHeight = 6, y = seamY - barHeight / 2;
+  const progress = clamp((editorVideo.currentTime - editorSession.trimStart) / duration, 0, 1);
+  editorCtx.fillStyle = "rgba(255,255,255,.25)";
+  editorCtx.fillRect(0, y, editorCanvas.width, barHeight);
+  editorCtx.fillStyle = editorSession.progressBarColor;
+  editorCtx.fillRect(0, y, editorCanvas.width * progress, barHeight);
+  editorCtx.beginPath();
+  editorCtx.arc(editorCanvas.width * progress, seamY, 5, 0, Math.PI * 2);
+  editorCtx.fillStyle = "#111111";
+  editorCtx.fill();
+  editorCtx.lineWidth = 2;
+  editorCtx.strokeStyle = "#ffffff";
+  editorCtx.stroke();
+}
+
+function updateCanvasShape(mode) {
+  const sourceAspect = editorVideo.videoWidth / editorVideo.videoHeight || 16 / 9;
+  const dimensions = mode === "original"
+    ? [1920, Math.round(1920 / sourceAspect)]
+    : mode === "square-game" ? [1080, 1080] : [1080, 1920];
+  if (editorCanvas.width !== dimensions[0] || editorCanvas.height !== dimensions[1]) {
+    editorCanvas.width = dimensions[0];
+    editorCanvas.height = dimensions[1];
+  }
+  editorCanvas.style.aspectRatio = `${dimensions[0]} / ${dimensions[1]}`;
+  $(".studio-preview-panel .studio-panel-title").textContent = mode === "original"
+    ? "LIVE ORIGINAL FORMAT" : mode === "square-game" ? "LIVE SQUARE PREVIEW" : "LIVE 9:16 PREVIEW";
+}
+
+function previewCrop(name) {
+  const key = cropKey(name);
+  const base = editorSession[key];
+  const markers = editorSession.viewMarkers
+    .filter((marker) => marker.time >= editorSession.trimStart && marker.time < editorSession.trimEnd)
+    .sort((a, b) => a.time - b.time);
+  if (!markers.length) return base;
+
+  let previousTime = editorSession.trimStart;
+  let previous = base;
+  for (const marker of markers) {
+    const next = marker[key];
+    if (marker.time > editorVideo.currentTime) {
+      if (!editorSession.autoViews) return previous;
+      const progress = clamp(
+        (editorVideo.currentTime - previousTime) / Math.max(.001, marker.time - previousTime), 0, 1,
+      );
+      return {
+        ...previous,
+        x: previous.x + (next.x - previous.x) * progress,
+        y: previous.y + (next.y - previous.y) * progress,
+      };
+    }
+    previousTime = marker.time;
+    previous = next;
+  }
+  return previous;
+}
+
+function drawEditor() {
+  if (!editorSession) return;
+  editorCtx.fillStyle = "#05070b";
+  editorCtx.fillRect(0, 0, editorCanvas.width, editorCanvas.height);
+  if (!editorVideo.videoWidth || !editorSession.facecamCrop || !editorSession.gameCrop) {
+    editorFrame = requestAnimationFrame(drawEditor);
+    return;
+  }
+  const width = editorCanvas.width, height = editorCanvas.height;
+  const faceCrop = previewCrop("facecam");
+  const gameCrop = previewCrop("game");
+  if (editorSession.layoutMode === "full-game") {
+    drawSourceCrop(gameCrop, 0, 0, width, height);
+  } else if (editorSession.layoutMode === "blurred-game" || editorSession.layoutMode === "square-game") {
+    editorCtx.save();
+    editorCtx.filter = "blur(24px) brightness(.65)";
+    editorCtx.drawImage(editorVideo, -24, -24, width + 48, height + 48);
+    editorCtx.restore();
+    if (editorSession.layoutMode === "square-game") {
+      const box = gameCrop, ratio = editorVideo.videoWidth / editorVideo.videoHeight;
+      const side = Math.min(box.w * editorVideo.videoWidth, box.h * editorVideo.videoHeight);
+      const sx = clamp((box.x + box.w / 2) * editorVideo.videoWidth - side / 2, 0, editorVideo.videoWidth - side);
+      const sy = clamp((box.y + box.h / 2) * editorVideo.videoHeight - side / 2, 0, editorVideo.videoHeight - side);
+      editorCtx.drawImage(editorVideo, sx, sy, side, side, 0, 0, width, height);
+    } else {
+      const scale = Math.min(width / editorVideo.videoWidth, height / editorVideo.videoHeight);
+      const w = editorVideo.videoWidth * scale, h = editorVideo.videoHeight * scale;
+      editorCtx.drawImage(editorVideo, (width - w) / 2, (height - h) / 2, w, h);
+    }
+  } else if (editorSession.layoutMode === "original") {
+    editorCtx.drawImage(editorVideo, 0, 0, width, height);
+  } else {
+    const faceHeight = editorSession.layoutMode === "big-facecam" ? 1200 : 720;
+    const gameHeight = height - faceHeight;
+    if (editorSession.layoutOrder === "facecam-top") {
+      drawSourceCrop(faceCrop, 0, 0, width, faceHeight);
+      drawGamePanel(gameCrop, 0, faceHeight, width, gameHeight);
+    } else {
+      drawGamePanel(gameCrop, 0, 0, width, gameHeight);
+      drawSourceCrop(faceCrop, 0, gameHeight, width, faceHeight);
+    }
+  }
+  const borderColors = { neon: "#38f2b3", violet: "#b28dff", gold: "#ffc857" };
+  if (borderColors[editorSession.overlayPack]) {
+    editorCtx.lineWidth = 6;
+    editorCtx.strokeStyle = borderColors[editorSession.overlayPack];
+    editorCtx.strokeRect(6, 6, width - 12, height - 12);
+  }
+  drawPreviewCaption();
+  drawSeamProgressBar();
+  editorFrame = requestAnimationFrame(drawEditor);
+}
+
+function clockText(seconds) {
+  const safe = Math.max(0, Math.floor(seconds || 0));
+  return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
+}
+
+async function buildTimelineFilmstrip(duration) {
+  const count = 12, cellWidth = 120, cellHeight = 68;
+  const strip = document.createElement("canvas");
+  strip.width = count * cellWidth;
+  strip.height = cellHeight;
+  const context = strip.getContext("2d");
+  const restoreTime = editorVideo.currentTime;
+  if (editorSession) editorSession.buildingFilmstrip = true;
+  try {
+    for (let index = 0; index < count; index += 1) {
+      const time = Math.min(Math.max(0, duration - .05), duration * (index + .5) / count);
+      if (Math.abs(editorVideo.currentTime - time) > .05) {
+        await new Promise((resolve) => {
+          editorVideo.addEventListener("seeked", resolve, { once: true });
+          editorVideo.currentTime = time;
+        });
+      }
+      context.drawImage(editorVideo, index * cellWidth, 0, cellWidth, cellHeight);
+    }
+    $("#editor-filmstrip").style.backgroundImage = `url("${strip.toDataURL("image/jpeg", .72)}")`;
+  } finally {
+    if (editorSession) editorSession.buildingFilmstrip = false;
+    editorVideo.currentTime = restoreTime;
+  }
+}
+
+function updateTimeline() {
+  if (!editorSession) return;
+  const duration = Math.max(.1, editorVideo.duration || editorSession.clip.duration || editorSession.trimEnd);
+  $("#editor-timeline").max = duration;
+  $("#editor-timeline").value = clamp(editorVideo.currentTime, 0, duration);
+  $("#editor-clock").textContent = `${clockText(editorVideo.currentTime)} / ${clockText(duration)}`;
+  $("#source-clock").textContent = clockText(editorVideo.currentTime);
+  $("#editor-play").textContent = editorVideo.paused ? "Play" : "Pause";
+  $("#editor-mute").textContent = editorVideo.muted ? "Unmute" : "Mute";
+  $("#editor-mute").setAttribute("aria-label", editorVideo.muted ? "Unmute preview audio" : "Mute preview audio");
+  $("#editor-mute").setAttribute("aria-pressed", String(editorVideo.muted));
+  $("#editor-trim-start").max = duration;
+  $("#editor-trim-end").max = duration;
+  $("#editor-trim-start").value = editorSession.trimStart;
+  $("#editor-trim-end").value = editorSession.trimEnd;
+  const start = editorSession.trimStart / duration, end = editorSession.trimEnd / duration;
+  $("#timeline-trim-range").style.left = `${start * 100}%`;
+  $("#timeline-trim-range").style.right = `${(1 - end) * 100}%`;
+  $("#timeline-playhead").style.left = `${clamp(editorVideo.currentTime / duration, 0, 1) * 100}%`;
+  $("#timeline-range-label").textContent = `${clockText(editorSession.trimStart)} → ${clockText(editorSession.trimEnd)}`;
+  $("#timeline-markers").innerHTML = editorSession.viewMarkers.map((marker) =>
+    `<i class="timeline-marker" style="left:${clamp(marker.time / duration, 0, 1) * 100}%"></i>`
+  ).join("");
+}
+
+function setLayout(mode, order = editorSession.layoutOrder) {
+  if (!editorVideo.videoWidth || !editorSession.facecamCrop || !editorSession.gameCrop) return;
+  pushStudioUndo();
+  editorSession.layoutMode = mode;
+  editorSession.layoutOrder = order;
+  updateCanvasShape(mode);
+  fitBoxToCurrentAspect(editorSession.facecamCrop, "facecam");
+  fitBoxToCurrentAspect(editorSession.gameCrop, "game");
+  updateStudioUI();
+}
+
+async function openEditor(jobId, index) {
+  const job = jobs.find((item) => item.id === jobId);
+  const clip = job && job.clips[index];
+  if (!job || !clip || !clip.edit_ready) return;
+  const saved = clip.editor_options || {};
+  const project = clip.project_state || {};
+  let sourceWords;
+  try { sourceWords = await api(`/api/jobs/${encodeURIComponent(jobId)}/editor/words?clip_index=${index}`); }
+  catch (error) { toast(error.message); return; }
+  editorSession = {
+    jobId, index, clip,
+    facecamCrop: saved.facecam_crop ? { ...saved.facecam_crop } : null,
+    gameCrop: saved.game_crop ? { ...saved.game_crop } : null,
+    layoutMode: saved.layout_mode || "stacked",
+    layoutOrder: saved.layout_order || (clip.panel_order === "facecam-top" ? "facecam-top" : "game-top"),
+    captionStyle: saved.caption_style || "karaoke",
+    captionY: saved.caption_y ?? project.captionY ?? .625,
+    showCaptions: saved.show_captions ?? true,
+    captionSize: saved.caption_size ?? 92,
+    captionColor: saved.caption_color || "#FFF600",
+    progressBarEnabled: saved.progress_bar_enabled ?? true,
+    progressBarColor: saved.progress_bar_color || "#00F5FF",
+    gameFitMode: saved.game_fit_mode || project.gameFitMode || (saved.game_crop ? "fill" : "fit"),
+    lockCropRatio: saved.lock_crop_ratio ?? true,
+    overlayPack: saved.overlay_pack || project.overlayPack || "none",
+    trimStart: project.startTime ?? clip.start,
+    trimEnd: project.endTime ?? clip.end,
+    viewMarkers: (saved.view_markers || []).map((marker) => ({
+      time: marker.time,
+      facecamCrop: { ...(marker.facecam_crop || marker.facecamCrop) },
+      gameCrop: { ...(marker.game_crop || marker.gameCrop) },
+      layoutOrder: marker.layout_order || marker.layoutOrder || "game-top",
+    })),
+    autoViews: saved.auto_views ?? false,
+    sourceWords,
+    focusedCrop: "facecam",
+    undo: [],
+    defaults: null,
+  };
+  $("#editor-undo").disabled = true;
+  $("#editor-undo-bottom").disabled = true;
+  $("#editor").showModal();
+  editorVideo.muted = false;
+  editorVideo.volume = 1;
+  editorVideo.src = `/api/jobs/${encodeURIComponent(jobId)}/clips/${index}/editor/source`;
+  editorVideo.onloadedmetadata = async () => {
+    editorStage.style.aspectRatio = `${editorVideo.videoWidth} / ${editorVideo.videoHeight}`;
+    if (!editorSession.facecamCrop || !editorSession.gameCrop) {
+      Object.assign(editorSession, defaultStudioBoxes());
+    }
+    updateCanvasShape(editorSession.layoutMode);
+    fitBoxToCurrentAspect(editorSession.facecamCrop, "facecam");
+    fitBoxToCurrentAspect(editorSession.gameCrop, "game");
+    editorSession.defaults = snapshotStudio();
+    const duration = Math.max(.1, editorVideo.duration || job.duration || clip.end);
+    editorSession.clip.duration = duration;
+    $("#editor-timeline").max = duration;
+    $("#editor-trim-start").max = duration;
+    $("#editor-trim-end").max = duration;
+    editorVideo.currentTime = editorSession.trimStart;
+    await buildTimelineFilmstrip(duration);
+    updateStudioUI();
+    updateTimeline();
+  };
+  editorVideo.ontimeupdate = () => {
+    if (editorSession && !editorSession.buildingFilmstrip && editorVideo.currentTime >= editorSession.trimEnd) {
+      editorVideo.currentTime = editorSession.trimStart;
+    }
+    updateTimeline();
+  };
+  editorVideo.onplay = updateTimeline;
+  editorVideo.onpause = updateTimeline;
+  if (editorFrame) cancelAnimationFrame(editorFrame);
+  updateStudioUI();
+  drawEditor();
+}
+
+function setEditorTab(tab) {
+  for (const name of ["views", "captions"]) {
+    const selected = name === tab;
+    $(`#editor-tab-${name}`).setAttribute("aria-selected", String(selected));
+    $(`#editor-${name}`).hidden = !selected;
+  }
+}
+
+document.querySelectorAll("[data-editor-tab]").forEach((button) => {
+  button.addEventListener("click", () => setEditorTab(button.dataset.editorTab));
+});
+document.querySelectorAll(".layout-card").forEach((button) => {
+  button.addEventListener("click", () => setLayout(button.dataset.layoutMode, button.dataset.layoutOrder));
+});
+document.querySelectorAll("[data-focus-crop]").forEach((button) => {
+  button.addEventListener("click", () => {
+    editorSession.focusedCrop = button.dataset.focusCrop;
+    updateStudioUI();
+  });
+});
+document.querySelectorAll(".caption-style-card").forEach((button) => {
+  button.addEventListener("click", () => {
+    pushStudioUndo();
+    editorSession.captionStyle = button.dataset.captionStyle;
+    updateStudioUI();
+  });
+});
+document.querySelectorAll("[data-overlay-pack]").forEach((button) => {
+  button.addEventListener("click", () => {
+    pushStudioUndo();
+    editorSession.overlayPack = button.dataset.overlayPack;
+    updateStudioUI();
+  });
+  document.querySelectorAll("[data-game-fit-mode]").forEach((button) => {
+    button.addEventListener("click", () => {
+      pushStudioUndo();
+      editorSession.gameFitMode = button.dataset.gameFitMode;
+      updateStudioUI();
+    });
+  });
+});
+document.querySelectorAll("[data-studio-step]").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-studio-step]").forEach((step) => step.removeAttribute("aria-current"));
+    button.setAttribute("aria-current", "step");
+    if (button.dataset.studioStep === "moments") $("#editor-filmstrip").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (button.dataset.studioStep === "adjust") $("#editor-views").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (button.dataset.studioStep === "export") $("#editor-export").focus();
+  });
+});
+$("#editor-show-captions").addEventListener("change", (event) => {
+  pushStudioUndo();
+  editorSession.showCaptions = event.target.checked;
+});
+$("#editor-progress-enabled").addEventListener("change", (event) => {
+  pushStudioUndo();
+  editorSession.progressBarEnabled = event.target.checked;
+});
+$("#editor-lock-ratio").addEventListener("change", (event) => {
+  pushStudioUndo();
+  editorSession.lockCropRatio = event.target.checked;
+  if (editorSession.lockCropRatio) {
+    fitBoxToCurrentAspect(editorSession.facecamCrop, "facecam");
+    fitBoxToCurrentAspect(editorSession.gameCrop, "game");
+  }
+  updateStudioUI();
+});
+$("#editor-auto-views").addEventListener("change", (event) => {
+  pushStudioUndo();
+  editorSession.autoViews = event.target.checked;
+});
+$("#caption-y").addEventListener("input", (event) => {
+  editorSession.captionY = +event.target.value;
+});
+$("#caption-size").addEventListener("input", (event) => {
+  editorSession.captionSize = +event.target.value;
+});
+$("#caption-color").addEventListener("input", (event) => {
+  editorSession.captionColor = event.target.value;
+});
+$("#progress-bar-color").addEventListener("input", (event) => {
+  editorSession.progressBarColor = event.target.value;
+});
+for (const input of [
+  $("#caption-y"), $("#caption-size"), $("#caption-color"), $("#progress-bar-color"),
+]) {
+  let undoArmed = false;
+  const armUndo = () => {
+    if (!undoArmed && editorSession) {
+      pushStudioUndo();
+      undoArmed = true;
+    }
+  };
+  input.addEventListener("pointerdown", armUndo);
+  input.addEventListener("keydown", armUndo);
+  input.addEventListener("change", () => { undoArmed = false; });
+}
+$("#editor-play").addEventListener("click", () => {
+  if (editorVideo.paused) editorVideo.play().catch((error) => toast(error.message));
+  else editorVideo.pause();
+});
+$("#editor-mute").addEventListener("click", () => {
+  editorVideo.muted = !editorVideo.muted;
+  updateTimeline();
+});
+$("#editor-timeline").addEventListener("input", (event) => {
+  if (!editorSession) return;
+  editorVideo.currentTime = +event.target.value;
+  editorVideo.play().catch((error) => toast(error.message));
+});
+for (const [selector, key] of [["#editor-trim-start", "trimStart"], ["#editor-trim-end", "trimEnd"]]) {
+  const input = $(selector);
+  let undoArmed = false;
+  const armUndo = () => {
+    if (!undoArmed && editorSession) { pushStudioUndo(); undoArmed = true; }
+  };
+  input.addEventListener("pointerdown", armUndo);
+  input.addEventListener("keydown", armUndo);
+  input.addEventListener("input", () => {
+    if (!editorSession) return;
+    const duration = editorVideo.duration || editorSession.clip.duration;
+    const value = clamp(+input.value, 0, duration);
+    if (key === "trimStart") editorSession.trimStart = Math.min(value, editorSession.trimEnd - .5);
+    else editorSession.trimEnd = Math.max(value, editorSession.trimStart + .5);
+    if (editorVideo.currentTime < editorSession.trimStart || editorVideo.currentTime > editorSession.trimEnd) {
+      editorVideo.currentTime = editorSession.trimStart;
+    }
+    updateTimeline();
+  });
+  input.addEventListener("change", () => { undoArmed = false; });
+}
+$("#editor-switch-view").addEventListener("click", () => {
+  if (!editorSession) return;
+  pushStudioUndo();
+  const marker = {
+    time: editorVideo.currentTime,
+    facecamCrop: { ...editorSession.facecamCrop },
+    gameCrop: { ...editorSession.gameCrop },
+    layoutOrder: editorSession.layoutOrder,
+  };
+  editorSession.viewMarkers = editorSession.viewMarkers.filter((item) => Math.abs(item.time - marker.time) > .25);
+  editorSession.viewMarkers.push(marker);
+  editorSession.viewMarkers.sort((a, b) => a.time - b.time);
+  updateTimeline();
+});
+$("#editor-add-moment").addEventListener("click", async () => {
+  if (!editorSession || editorSession.trimEnd - editorSession.trimStart < 1) return;
+  const { jobId } = editorSession;
+  const button = $("#editor-add-moment");
+  button.disabled = true;
+  try {
+    const created = await api(`/api/jobs/${encodeURIComponent(jobId)}/clips/moments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ startTime: editorSession.trimStart, endTime: editorSession.trimEnd }),
+    });
+    editorVideo.pause();
+    $("#editor").close();
+    await refresh();
+    toast("Manual clip created. Adjust its framing and export when ready.");
+    await openEditor(jobId, created.index);
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+$("#editor-auto-reframe").addEventListener("click", async () => {
+  if (!editorSession || !editorVideo.videoWidth) return;
+  const button = $("#editor-auto-reframe");
+  pushStudioUndo();
+  button.disabled = true;
+  try {
+    const boxes = await api(`/api/jobs/${encodeURIComponent(editorSession.jobId)}/clips/${editorSession.index}/editor/reframe`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ startTime: editorSession.trimStart, endTime: editorSession.trimEnd }),
+    });
+    editorSession.facecamCrop = boxes.facecamCrop;
+    editorSession.gameCrop = boxes.gameCrop;
+    fitBoxToCurrentAspect(editorSession.facecamCrop, "facecam");
+    fitBoxToCurrentAspect(editorSession.gameCrop, "game");
+    updateStudioUI();
+  } catch (error) {
+    editorSession.undo.pop();
+    if (!editorSession.undo.length) {
+      $("#editor-undo").disabled = true;
+      $("#editor-undo-bottom").disabled = true;
+    }
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+for (const button of [$("#editor-undo"), $("#editor-undo-bottom")]) {
+  button.addEventListener("click", () => {
+    if (!editorSession?.undo.length) return;
+    restoreStudio(editorSession.undo.pop());
+    if (!editorSession.undo.length) {
+      $("#editor-undo").disabled = true;
+      $("#editor-undo-bottom").disabled = true;
+    }
+  });
+}
+$("#editor-reset").addEventListener("click", () => {
+  if (!editorSession?.defaults) return;
+  pushStudioUndo();
+  restoreStudio(editorSession.defaults);
+});
+editorStage.addEventListener("pointerdown", (event) => {
+  const boxNode = event.target.closest(".crop-box");
+  if (!boxNode || !editorSession) return;
+  event.preventDefault();
+  const name = boxNode.dataset.crop;
+  editorSession.focusedCrop = name;
+  pushStudioUndo();
+  cropPointer = {
+    id: event.pointerId, name, handle: event.target.dataset.handle || null,
+    x: event.clientX, y: event.clientY,
+    rect: editorStage.getBoundingClientRect(),
+    box: { ...editorSession[cropKey(name)] },
+  };
+  boxNode.setPointerCapture(event.pointerId);
+  updateStudioUI();
+});
+editorStage.addEventListener("pointermove", (event) => {
+  if (!cropPointer || event.pointerId !== cropPointer.id) return;
+  const state = cropPointer, dx = (event.clientX - state.x) / state.rect.width;
+  const dy = (event.clientY - state.y) / state.rect.height;
+  const box = { ...state.box }, ratio = boxRatio(state.name);
+  if (!state.handle) {
+    box.x = clamp(state.box.x + dx, 0, 1 - box.w);
+    box.y = clamp(state.box.y + dy, 0, 1 - box.h);
+  } else if (!editorSession.lockCropRatio) {
+    const west = state.handle.includes("w"), east = state.handle.includes("e");
+    const north = state.handle.includes("n"), south = state.handle.includes("s");
+    const right = state.box.x + state.box.w, bottom = state.box.y + state.box.h;
+    if (west) { box.x = clamp(state.box.x + dx, 0, right - .025); box.w = right - box.x; }
+    if (east) box.w = clamp(state.box.w + dx, .025, 1 - state.box.x);
+    if (north) { box.y = clamp(state.box.y + dy, 0, bottom - .025); box.h = bottom - box.y; }
+    if (south) box.h = clamp(state.box.h + dy, .025, 1 - state.box.y);
+  } else {
+    const west = state.handle.includes("w"), north = state.handle.includes("n");
+    const anchorX = west ? state.box.x + state.box.w : state.box.x;
+    const anchorY = north ? state.box.y + state.box.h : state.box.y;
+    const cursorX = west ? state.box.x + dx : state.box.x + state.box.w + dx;
+    const cursorY = north ? state.box.y + dy : state.box.y + state.box.h + dy;
+    const maxW = west ? anchorX : 1 - anchorX;
+    const maxH = north ? anchorY : 1 - anchorY;
+    box.w = Math.min(maxW, maxH * ratio, Math.max(.025, Math.abs(cursorX - anchorX), Math.abs(cursorY - anchorY) * ratio));
+    box.h = box.w / ratio;
+    box.x = west ? anchorX - box.w : anchorX;
+    box.y = north ? anchorY - box.h : anchorY;
+  }
+  editorSession[cropKey(state.name)] = box;
+  updateStudioUI();
+});
+for (const node of Object.values(cropNode)) {
+  node.addEventListener("keydown", (event) => {
+    if (!editorSession || !event.key.startsWith("Arrow")) return;
+    event.preventDefault();
+    pushStudioUndo();
+    const name = node.dataset.crop, key = cropKey(name), box = { ...editorSession[key] };
+    const step = event.shiftKey ? .02 : .005;
+    const ratio = boxRatio(name);
+    if (event.altKey) {
+      if (event.key === "ArrowRight") box.w = clamp(box.w + step, .025, 1 - box.x);
+      if (event.key === "ArrowLeft") box.w = clamp(box.w - step, .025, 1 - box.x);
+      if (editorSession.lockCropRatio) box.h = box.w / ratio;
+      else if (event.key === "ArrowDown") box.h = clamp(box.h + step, .025, 1 - box.y);
+      else if (event.key === "ArrowUp") box.h = clamp(box.h - step, .025, 1 - box.y);
+    } else {
+      if (event.key === "ArrowLeft") box.x = clamp(box.x - step, 0, 1 - box.w);
+      if (event.key === "ArrowRight") box.x = clamp(box.x + step, 0, 1 - box.w);
+      if (event.key === "ArrowUp") box.y = clamp(box.y - step, 0, 1 - box.h);
+      if (event.key === "ArrowDown") box.y = clamp(box.y + step, 0, 1 - box.h);
+    }
+    editorSession[key] = box;
+    updateStudioUI();
+  });
+}
+for (const eventName of ["pointerup", "pointercancel"]) {
+  editorStage.addEventListener(eventName, (event) => {
+    if (cropPointer?.id === event.pointerId) cropPointer = null;
+  });
+}
+editorStage.addEventListener("wheel", (event) => {
+  if (!editorSession || !editorVideo.videoWidth) return;
+  event.preventDefault();
+  const name = event.target.closest(".crop-box")?.dataset.crop || editorSession.focusedCrop;
+  const key = cropKey(name), current = editorSession[key];
+  if (!current) return;
+  const box = { ...current };
+  pushStudioUndo();
+  if (event.shiftKey || event.altKey) {
+    const delta = event.deltaY / editorStage.clientHeight;
+    if (event.shiftKey) box.x = clamp(box.x + delta, 0, 1 - box.w);
+    else box.y = clamp(box.y + delta, 0, 1 - box.h);
+  } else {
+      const factor = Math.exp(event.deltaY * .001);
+      const ratio = boxRatio(name), centerX = box.x + box.w / 2, centerY = box.y + box.h / 2;
+      box.w = clamp(box.w * factor, .025, ratio <= 1 ? ratio : 1);
+      box.h = editorSession.lockCropRatio ? box.w / ratio : clamp(box.h * factor, .025, 1);
+      if (box.h > 1) { box.h = 1; if (editorSession.lockCropRatio) box.w = ratio; }
+    box.x = clamp(centerX - box.w / 2, 0, 1 - box.w);
+    box.y = clamp(centerY - box.h / 2, 0, 1 - box.h);
+  }
+  editorSession[key] = box;
+  updateStudioUI();
+}, { passive: false });
+editorCanvas.addEventListener("pointerdown", (event) => {
+  if (!editorSession || !editorSession.showCaptions || !captionHitBox) return;
+  const rect = editorCanvas.getBoundingClientRect();
+  const x = (event.clientX - rect.left) * editorCanvas.width / rect.width;
+  const y = (event.clientY - rect.top) * editorCanvas.height / rect.height;
+  if (x < captionHitBox.x || x > captionHitBox.x + captionHitBox.w ||
+      y < captionHitBox.y || y > captionHitBox.y + captionHitBox.h) return;
+  pushStudioUndo();
+  captionPointer = true;
+  editorCanvas.setPointerCapture(event.pointerId);
+});
+editorCanvas.addEventListener("pointermove", (event) => {
+  if (!captionPointer || !editorSession) return;
+  const rect = editorCanvas.getBoundingClientRect();
+  editorSession.captionY = clamp((event.clientY - rect.top) / rect.height, .05, .95);
+  $("#caption-y").value = editorSession.captionY;
+});
+for (const eventName of ["pointerup", "pointercancel"]) {
+  editorCanvas.addEventListener(eventName, () => { captionPointer = null; });
+}
+$("#editor-cancel").addEventListener("click", () => $("#editor").close());
+$("#editor").addEventListener("close", () => {
+  editorSession = null;
+  if (editorFrame) cancelAnimationFrame(editorFrame);
+  editorFrame = null;
+  editorVideo.pause();
+});
+$("#editor-export").addEventListener("click", async () => {
+  if (!editorSession) return;
+  const button = $("#editor-export");
+  const { jobId, index } = editorSession;
+  button.disabled = true;
+  button.textContent = "Rendering HD…";
+  try {
+    const response = await api(`/api/jobs/${encodeURIComponent(jobId)}/clips/${index}/export`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        facecamCrop: editorSession.facecamCrop,
+        gameCrop: editorSession.gameCrop,
+        layoutOrder: editorSession.layoutOrder,
+        layoutMode: editorSession.layoutMode,
+        captionStyle: editorSession.captionStyle,
+        captionY: editorSession.captionY,
+        showCaptions: editorSession.showCaptions,
+        captionSize: editorSession.captionSize,
+        captionColor: editorSession.captionColor,
+        gameFitMode: editorSession.gameFitMode,
+        lockCropRatio: editorSession.lockCropRatio,
+        overlayPack: editorSession.overlayPack,
+        startTime: editorSession.trimStart,
+        endTime: editorSession.trimEnd,
+        viewMarkers: editorSession.viewMarkers,
+        autoViews: editorSession.autoViews,
+        gameplayId: editorSession.clip.gameplay_id ?? null,
+      }),
+    });
+    if (!response || !response.ok) throw new Error("Export failed.");
+    $("#editor").close();
+    await refresh();
+    window.location.href = `/api/jobs/${encodeURIComponent(jobId)}/clips/${index}/download`;
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Export & Download HD";
+  }
+});
+
+// The three stages the server goes through, by the overall percent it reports (see app/main.py).
+const STAGES = [
+  { from: 0, to: 42, title: "Get the video", what: (j) => (j.upload ? "Reading your file and turning speech into text" : "Downloading and turning speech into text") },
+  { from: 42, to: 45, title: "Pick the best moments", what: () => "Reading the transcript and ranking moments by how well they'd hold a viewer" },
+  { from: 45, to: 100, title: "Cut, frame and caption", what: () => "Making each clip vertical and burning in captions" },
+];
+const stageOf = (j) => (j.status === "queued" ? -1 : STAGES.findIndex((s) => j.progress < s.to));
+
+function stageFill(s, p) { return Math.max(0, Math.min(100, ((p - s.from) / (s.to - s.from)) * 100)); }
+
+function jobProgressHtml(j) {
+  const cur = stageOf(j);
+  const pct = Math.round(j.progress);
+  const steps = STAGES.map((s, k) => {
+    const state = k < cur ? "done" : k === cur ? "now" : "todo";
+    return `<li class="stage ${state}" ${state === "now" ? 'aria-current="step"' : ""}>
+      <div class="stage-top"><span class="stage-n" aria-hidden="true">${state === "done" ? ICON_CHECK : k + 1}</span>
+        <span class="stage-t">${s.title}<span class="sr-only">${state === "done" ? " (done)" : state === "now" ? " (in progress)" : " (not started)"}</span></span></div>
+      <div class="stage-bar" aria-hidden="true"><i style="width:${state === "done" ? 100 : state === "now" ? stageFill(s, j.progress) : 0}%"></i></div>
+    </li>`;
+  }).join("");
+  const now = cur >= 0 ? STAGES[cur] : null;
+  return `<div class="prog">
+    <ol class="stages" aria-label="Progress">${steps}</ol>
+    <div class="now-box">
+      <span class="spin" aria-hidden="true"></span>
+      <div class="now-txt"><b class="msg">${esc(j.status === "queued" ? "Waiting to start" : j.message)}</b>
+        <span class="what">${esc(now ? now.what(j) : "Another video is being worked on first")}</span></div>
+      <span class="pct" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">${pct}%</span>
+    </div>
+    ${cur === 2 && j.clips.length ? `<div class="ready">${j.clips.length} clip${j.clips.length > 1 ? "s" : ""} ready below. You can watch them while the rest finish.</div>` : ""}
+  </div>`;
+}
+
+// "3 min ago", "yesterday", or a date.
+function ago(sec) {
+  const s = Math.max(0, Date.now() / 1000 - sec);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  if (s < 172800) return "yesterday";
+  return new Date(sec * 1000).toLocaleDateString();
+}
+
+// Which videos are open. Untouched ones: the newest and anything still working are open, older ones folded.
+const jobOpen = new Map();
+const isJobOpen = (j, idx) => (jobOpen.has(j.id) ? jobOpen.get(j.id) : idx === 0 || j.status === "queued" || j.status === "running" || j.status === "error");
+
+const ICON_YT = `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="#ff3b30"/><path d="M10 9v6l5-3z" fill="#fff"/></svg>`;
+const ICON_FILE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>`;
+const ICON_SPARK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z"/></svg>`;
+
+function jobBlock(j, idx) {
+  const busy = j.status === "queued" || j.status === "running";
+  const name = j.title || j.upload || j.url;
+  const open = isJobOpen(j, idx);
+  const n = j.clips.length;
+  const best = n ? Math.max(...j.clips.map((c) => Math.round(+c.score || 0))) : 0;
+  const picked = j.selection === "ollama" ? "Local AI picks" : j.selection === "claude" || j.selection === "gemini" ? "AI picks" : j.selection === "basic" ? "Basic scoring" : "";
+  const thumb = n ? `<img class="job-thumb" src="${esc(j.clips[0].thumb)}" alt="" loading="lazy">`
+    : `<span class="job-thumb ph" aria-hidden="true">${busy ? '<span class="spin"></span>' : ICON_FILE}</span>`;
+  const status = busy ? `<span class="badge run">${j.status === "queued" ? "Waiting" : "Working"}</span>`
+    : j.status === "error" ? `<span class="badge bad">Failed</span>` : "";
+  const chips = [
+    `<span class="chip">${j.upload ? ICON_FILE + "Your file" : ICON_YT + "YouTube"}</span>`,
+    j.created ? `<span class="chip">${ago(j.created)}</span>` : "",
+    picked ? `<span class="chip">${ICON_SPARK}${picked}</span>` : "",
+    j.transcript_source === "whisper" ? `<span class="chip">Transcribed from audio</span>` : "",
+  ].join("");
+  const stats = n ? `<dl class="stats">
+      <div><dt>Clips</dt><dd>${n}</dd></div>
+      <div><dt>Best score</dt><dd style="color:${scoreColor(best)}">${best}</dd></div>
+    </dl>` : "";
+  return `<section class="job${open ? "" : " closed"}" data-job="${esc(j.id)}" aria-labelledby="jt-${esc(j.id)}">
+    <div class="jobhead">
+      ${thumb}
+      <div class="job-main">
+        <h3 id="jt-${esc(j.id)}">${esc(name)} ${status}</h3>
+        <div class="chips">${chips}</div>
+      </div>
+      ${stats}
+      <div class="job-actions">
+        ${!busy && j.status === "done" && n && !j.clips.some((c) => c.edit_ready) ? `<a class="ghost" href="/api/jobs/${esc(j.id)}/zip" download>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg>Download all<span class="sr-only"> clips of ${esc(name)}</span></a>` : ""}
+        ${busy ? "" : `<button class="iconbtn danger" type="button" data-del="${esc(j.id)}" aria-label="Remove ${esc(name)} and its clips" title="Remove video">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`}
+        <button class="iconbtn job-toggle" type="button" data-jobtoggle="${esc(j.id)}" aria-expanded="${open}" aria-controls="jb-${esc(j.id)}" aria-label="${open ? "Hide" : "Show"} clips of ${esc(name)}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      </div>
+    </div>
+    <div class="job-body" id="jb-${esc(j.id)}">
+      ${busy ? jobProgressHtml(j) : ""}
+      ${j.status === "error" ? `<div class="note err" role="alert">${esc(j.error)}</div>` : ""}
+      ${j.warning ? `<div class="note">${esc(j.warning)}</div>` : ""}
+      ${n ? `<ul class="grid">${j.clips.map((c, i) => clipCard(c, j.id, i, !busy)).join("")}</ul>` : ""}
+    </div>
+  </section>`;
+}
+
+function toggleJob(id) {
+  const sec = jobsEl.querySelector(`[data-job="${id}"]`);
+  if (!sec) return;
+  const open = sec.classList.toggle("closed") === false;
+  jobOpen.set(id, open);
+  const btn = sec.querySelector("[data-jobtoggle]");
+  btn.setAttribute("aria-expanded", String(open));
+  btn.setAttribute("aria-label", btn.getAttribute("aria-label").replace(/^(Hide|Show)/, open ? "Hide" : "Show"));
+  if (!open) sec.querySelectorAll("video").forEach((v) => v.pause());
+}
+
+const announceStage = {};
+
+// Tell screen readers when a video finishes or fails. Those changes rebuild the list,
+// so the step announcements in render() don't cover them. Statuses seen on first load
+// are only recorded, not announced.
+const lastStatus = {};
+function announceFinished() {
+  for (const j of jobs) {
+    const before = lastStatus[j.id];
+    lastStatus[j.id] = j.status;
+    if (before === undefined || before === j.status) continue;
+    const name = j.title || j.upload || "your video";
+    if (j.status === "done") {
+      const n = j.clips.length;
+      announce(`Finished: ${n} clip${n === 1 ? "" : "s"} ready from ${name}.`);
+    } else if (j.status === "error") {
+      announce(`Couldn't make clips from ${name}. ${j.error || ""}`);
+    }
+  }
+}
+
+function render() {
+  // Don't rebuild a finished job's cards on every poll: it would restart any video that's playing.
+  const sig = JSON.stringify(jobs.map((j) => [j.id, j.status, j.progress, j.message, j.clips.length, j.warning]));
+  if (sig === render.last) return;
+  const structural = JSON.stringify(jobs.map((j) => [j.id, j.status, j.clips.length, j.warning]));
+  if (structural === render.lastStructural) {
+    for (const j of jobs) {
+      const sec = jobsEl.querySelector(`[data-job="${j.id}"]`);
+      if (!sec) continue;
+      const prog = sec.querySelector(".prog");
+      // Progress has no videos in it, so rebuilding it is safe and keeps the stages in sync.
+      if (prog) prog.outerHTML = jobProgressHtml(j);
+      const cur = stageOf(j);
+      if (cur !== announceStage[j.id] && cur >= 0) announce(`Step ${cur + 1} of 3: ${STAGES[cur].title}.`);
+      announceStage[j.id] = cur;
+    }
+  } else {
+    closeMenu(false); // its button is about to be replaced
+    jobsEl.innerHTML = jobs.length
+      ? `<div class="jobs-head"><h2>Your videos</h2><span>${jobs.length} video${jobs.length > 1 ? "s" : ""} · ${jobs.reduce((a, j) => a + j.clips.length, 0)} clips</span></div>`
+        + jobs.map((j, k) => jobBlock(j, k)).join("")
+      : `<div class="empty"><strong>No clips yet</strong>Paste a link above and your clips will show up here, best first.</div>`;
+  }
+  render.last = sig;
+  render.lastStructural = structural;
+  announceFinished();
+}
+
+// "1:05", "12:30" or "1:02:03" to seconds; empty means no limit (null).
+function parseClock(text, name) {
+  const t = text.trim();
+  if (!t) return null;
+  const m = t.match(/^(?:(\d+):)?(\d{1,3}):(\d{1,2})$/);
+  if (!m || +m[3] >= 60 || (m[1] !== undefined && +m[2] >= 60)) {
+    throw new Error(`"${name}" should look like 12:30 or 1:02:03.`);
+  }
+  return (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]);
+}
+
+// Show the error and put the cursor in the field that caused it.
+function formError(msg, field) {
+  $("#formerr").textContent = msg;
+  if (field) { field.setAttribute("aria-invalid", "true"); field.focus(); }
+}
+for (const id of ["url", "from", "to"]) $("#" + id).addEventListener("input", (e) => e.target.removeAttribute("aria-invalid"));
+
+$("#layout").addEventListener("change", () => {
+  const splitEditor = $("#layout").value === "gameplay";
+  $("#gameplay-settings").hidden = !splitEditor;
+  document.querySelectorAll("input[name='aspect']").forEach((input) => {
+    if (splitEditor && input.value === "9:16") input.checked = true;
+    input.disabled = splitEditor && input.value !== "9:16";
+  });
+});
+
+$("#form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("#formerr").textContent = "";
+  const [min_len, max_len] = radio("len").split("-").map(Number);
+  const file = $("#file").files[0];
+  let start_time, end_time;
+  try { start_time = parseClock($("#from").value, "From"); } catch (err) { return formError(err.message, $("#from")); }
+  try { end_time = parseClock($("#to").value, "To"); } catch (err) { return formError(err.message, $("#to")); }
+  if (!file && !$("#url").value.trim()) return formError("Paste a YouTube link or choose a video file.", $("#url"));
+  if (!file && !$("#url").checkValidity()) return formError("That doesn't look like a link. It should start with https://", $("#url"));
+  try {
+    if (file) {
+      const fd = new FormData();
+      fd.append("file", file);
+      for (const [k, v] of Object.entries({
+        clip_count: radio("count"), min_len, max_len,
+        style: radio("style"), layout: $("#layout").value, aspect: radio("aspect"), hook: $("#hook").checked, trim_pauses: $("#trim").checked,
+        panel_order: $("#panel-order").value,
+        prompt: $("#prompt").value.trim(), start_time, end_time,
+      })) if (v !== null && v !== undefined) fd.append(k, v);
+      $("#go").disabled = true;
+      await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/jobs/upload");
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable) $("#go").textContent = `Uploading ${Math.round(100 * ev.loaded / ev.total)}%`;
+        };
+        xhr.onload = () => {
+          let data = {}; try { data = JSON.parse(xhr.responseText); } catch {}
+          if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+          else reject(new Error(typeof data.detail === "string" ? data.detail : `Upload failed (${xhr.status})`));
+        };
+        xhr.onerror = () => reject(new Error("Upload failed. Is the app still running?"));
+        xhr.send(fd);
+      }).finally(() => { $("#go").disabled = false; $("#go").textContent = "Get clips"; });
+      clearFile();
+      await refresh();
+      return;
+    }
+    await api("/api/jobs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url: $("#url").value.trim(), clip_count: +radio("count"), min_len, max_len,
+        style: radio("style"), layout: $("#layout").value, aspect: radio("aspect"), hook: $("#hook").checked, trim_pauses: $("#trim").checked,
+        panel_order: $("#panel-order").value,
+        prompt: $("#prompt").value.trim(), start_time, end_time,
+      }),
+    });
+    $("#url").value = "";
+    await refresh();
+  } catch (err) { formError(err.message); }
+});
+
+// File picker: show the chosen file's name, and let it be removed.
+const DROP_DEFAULT = $("#droptext").innerHTML;
+function showFile() {
+  const f = $("#file").files[0];
+  $("#url").required = !f;
+  $("#clearfile").hidden = !f;
+  $("#droptext").innerHTML = f
+    ? `<b>${esc(f.name)}</b><span>${(f.size / 1048576).toFixed(1)} MB · ready, press Get clips</span>`
+    : DROP_DEFAULT;
+}
+function clearFile() { $("#file").value = ""; showFile(); }
+$("#file").addEventListener("change", showFile);
+$("#clearfile").addEventListener("click", () => { clearFile(); $("#file").focus(); });
+for (const ev of ["dragenter", "dragover"]) $("#file").addEventListener(ev, () => $("#drop").classList.add("over"));
+for (const ev of ["dragleave", "drop"]) $("#file").addEventListener(ev, () => $("#drop").classList.remove("over"));
+
+// ---------- Toast: short confirmation at the bottom of the screen ----------
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => (el.hidden = true), 3000);
+  announce(msg);
+}
+
+// ---------- ⋯ menu for each clip ----------
+// One shared menu, filled for whichever clip opened it. Arrow keys move, Esc closes and
+// returns focus to the ⋯ button, Tab or a click outside closes it.
+const menu = { el: null, btn: null, job: null, index: null };
+const MI = {
+  copy: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>`,
+  del: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>`,
+};
+
+function openMenu(btn, jobId, index) {
+  closeMenu(false);
+  const job = jobs.find((j) => j.id === jobId);
+  const c = job && job.clips[index];
+  if (!c) return;
+  const items = [
+    `<button role="menuitem" type="button" data-act="copy">${MI.copy}Copy title, description and hashtags</button>`,
+    `<div class="menu-sep" role="separator"></div>`,
+    `<button role="menuitem" type="button" data-act="delete" class="danger">${MI.del}Delete this clip</button>`,
+  ].join("");
+  const el = document.createElement("div");
+  el.className = "menu";
+  el.setAttribute("role", "menu");
+  el.setAttribute("aria-label", `Options for clip ${index + 1}`);
+  el.innerHTML = items;
+  document.body.appendChild(el);
+  Object.assign(menu, { el, btn, job: jobId, index });
+  btn.setAttribute("aria-expanded", "true");
+  placeMenu();
+  el.querySelector("[role=menuitem]").focus();
+  el.addEventListener("keydown", menuKeys);
+  el.addEventListener("click", menuClick);
+}
+
+function placeMenu() {
+  if (!menu.el) return;
+  const r = menu.btn.getBoundingClientRect(), m = menu.el.getBoundingClientRect();
+  const below = r.bottom + 6 + m.height < innerHeight;
+  const top = below ? r.bottom + 6 : r.top - 6 - m.height;
+  const left = Math.min(Math.max(8, r.right - m.width), innerWidth - m.width - 8);
+  menu.el.style.top = `${Math.max(8, top) + scrollY}px`;
+  menu.el.style.left = `${left + scrollX}px`;
+}
+
+function closeMenu(focusBack) {
+  if (!menu.el) return;
+  menu.el.remove();
+  menu.btn.setAttribute("aria-expanded", "false");
+  if (focusBack && document.contains(menu.btn)) menu.btn.focus();
+  Object.assign(menu, { el: null, btn: null, job: null, index: null });
+}
+
+function menuKeys(e) {
+  const items = [...menu.el.querySelectorAll("[role=menuitem]")];
+  const k = items.indexOf(document.activeElement);
+  if (e.key === "ArrowDown") { e.preventDefault(); items[(k + 1) % items.length].focus(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); items[(k - 1 + items.length) % items.length].focus(); }
+  else if (e.key === "Home") { e.preventDefault(); items[0].focus(); }
+  else if (e.key === "End") { e.preventDefault(); items[items.length - 1].focus(); }
+  else if (e.key === "Escape") { e.preventDefault(); closeMenu(true); }
+  else if (e.key === "Tab") { closeMenu(false); }
+}
+
+async function menuClick(e) {
+  const item = e.target.closest("[data-act]");
+  if (!item || item.getAttribute("aria-disabled") === "true") return;
+  const { job: jobId, index } = menu;
+  const job = jobs.find((j) => j.id === jobId);
+  const c = job && job.clips[index];
+  const act = item.dataset.act;
+  closeMenu(true);
+  if (!c) return;
+  if (act === "copy") {
+    const tags = (c.hashtags || []).map((h) => "#" + h).join(" ");
+    try {
+      await navigator.clipboard.writeText([c.title, c.description, tags].filter(Boolean).join("\n\n"));
+      toast("Copied the title, description and hashtags.");
+    } catch { toast("Couldn't copy. Your browser blocked the clipboard."); }
+  } else if (act === "delete") {
+    if (!confirm(`Delete clip ${index + 1}, "${c.title}"? This removes the video file and can't be undone.`)) return;
+    try {
+      await api(`/api/jobs/${jobId}/clips/${index}`, { method: "DELETE" });
+      // Clip positions shift after a delete, so forget per-clip state for this video.
+      for (const k of [...foldPref.keys()]) if (k.startsWith(jobId + ":")) foldPref.delete(k);
+      render.last = render.lastStructural = null; // positions shifted: rebuild the list
+      await refresh();
+      toast(`Deleted clip ${index + 1}.`);
+    } catch (err) { toast(err.message); }
+  }
+}
+
+document.addEventListener("click", (e) => {
+  if (menu.el && !menu.el.contains(e.target) && !menu.btn.contains(e.target)) closeMenu(false);
+});
+addEventListener("resize", () => closeMenu(false));
+
+jobsEl.addEventListener("click", async (e) => {
+  const editor = e.target.closest("[data-editor]");
+  if (editor) {
+    const [jobId, index] = editor.dataset.editor.split(":");
+    await openEditor(jobId, +index);
+    return;
+  }
+  const jt = e.target.closest("[data-jobtoggle]");
+  if (jt) { toggleJob(jt.dataset.jobtoggle); return; }
+  const exp = e.target.closest("[data-expand]");
+  if (exp) { toggleFold(exp.dataset.expand); return; }
+  const more = e.target.closest("[data-more]");
+  if (more) {
+    const [jobId, i] = more.dataset.more.split(":");
+    menu.btn === more ? closeMenu(true) : openMenu(more, jobId, +i);
+    return;
+  }
+  const del = e.target.closest("[data-del]");
+  if (del && confirm("Remove this video and delete its clips?")) {
+    await api(`/api/jobs/${del.dataset.del}`, { method: "DELETE" }).catch((err) => alert(err.message));
+    await refresh();
+  }
+});
+
+init();
+</script>
+</body>
+</html>
